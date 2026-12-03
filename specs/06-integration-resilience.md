@@ -1,0 +1,108 @@
+# 06 — Integração e Resiliência
+
+## 1. Idempotência em duas camadas (RNF-02, ADR-0004)
+
+### Camada 1 — Frontend → Backend
+1. O frontend gera **uma** `Idempotency-Key` (UUID v4) quando a tela de confirmação monta (`useRef`).
+   Duplo clique, retry automático do TanStack Query ou reenvio manual usam **a mesma chave**.
+   A chave só é regenerada se o usuário alterar a seleção de parcelas ou a conta.
+2. `IniciarPortabilidadeUseCase`:
+   ```
+   hash = requestHash(payload)
+   existente = repo.findByIdempotencyKey(key)
+   se existente:
+       se existente.requestHash == hash → registra evento REQUISICAO_DUPLICADA_IGNORADA; retorna (replay=true)
+       senão → 422 IDEMPOTENCY_KEY_REUTILIZADA
+   valida autorização local, parcelas (agenda ao vivo), elegibilidade
+   try:
+       transação { insert operacao + operacao_parcela + evento OPERACAO_SOLICITADA }
+   catch DataIntegrityViolation:
+       se violou uk idempotency_key → (corrida de requisições concorrentes) relê por key e aplica a regra do replay
+       se violou uk_parcela_ativa → 409 PARCELA_EM_OUTRA_OPERACAO
+   publica OperacaoSolicitadaEvent (after commit) → dispara envio imediato (otimização de latência)
+   ```
+   A unicidade é garantida **pelo banco** (unique constraint), não por `if` em memória. É isso que resolve a corrida.
+   A violação é identificada pelo nome da constraint.
+
+### Camada 2 — Backend → Central
+- O backend envia `Idempotency-Key: {operacao.id}` em **toda** tentativa de envio, inclusive nos reenvios manuais.
+- A Central mantém `idempotencyKey → (requestHash, protocolo)`. O replay devolve o mesmo protocolo.
+- Cenário crítico: a Central processou, mas a resposta se perdeu (timeout). O backend registra a falha retentável e
+  tenta de novo, a Central devolve o mesmo protocolo e a operação fica única nos dois lados. Coberto por teste com WireMock
+  (primeira chamada com delay maior que o timeout, segunda com 202, mesmo protocolo) e pelo cenário `TIMEOUT` do mock.
+
+## 2. Workers assíncronos (RNF-03, ADR-0005)
+
+Padrão *outbox-like*: o estado da fila é a própria tabela `operacao` (`status` + `proxima_tentativa_em`).
+Nada fica só em memória, e um restart retoma de onde parou.
+
+### Seleção com lock
+```sql
+select * from operacao
+where status = :status and proxima_tentativa_em <= :agora
+order by proxima_tentativa_em
+limit :batch
+for update skip locked
+```
+Cada operação é processada **numa transação própria**, nesta ordem: lock da linha, chamada HTTP, atualização de
+estado + evento, commit. Manter a transação aberta durante a chamada HTTP (até 3 s) é um trade-off aceito para
+ter exclusão mútua simples. A alternativa, um lease com coluna `processando_ate`, fica documentada como evolução.
+
+### `EnvioOperacaoWorker` (`@Scheduled(fixedDelay = poll-interval)`)
+Para cada `SOLICITADA` vencida → `EnviarOperacaoUseCase`:
+- 202 → `aceitarProtocolo(protocolo, prazo = agora + prazo-maximo)`, `proximaTentativaEm = agora + base-delay consulta`.
+- 422 da Central → `rejeitar(motivo, fase=ENVIO)` (rejeição síncrona) e libera as parcelas.
+- Erro retentável → `tentativasEnvio++`; se `< max` → `proximaTentativaEm = agora + backoff(tentativas)`;
+  senão → `FALHA_ENVIO`.
+- Erro não retentável → `FALHA_ENVIO` imediato.
+
+Também é disparado logo após o commit da criação (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`),
+para o caminho feliz não esperar o próximo ciclo. O lock `SKIP LOCKED` evita processamento duplo entre o listener e o
+scheduler: o listener usa o mesmo método do worker, filtrando pelo id.
+
+### `ConsultaStatusWorker`
+Para cada `PENDENTE` vencida → `ConsultarStatusOperacaoUseCase`:
+- 200 CONFIRMADA → `confirmar()` e, **na mesma transação**, `ConcluirOperacaoUseCase`: insere na carteira e chama `concluir()`.
+- 200 REJEITADA → `rejeitar(motivo, fase=CONSULTA)` e libera as parcelas.
+- 204 + Retry-After → `registrarConsultaPendente(agora + max(retryAfter, backoff(tentativas)))`.
+- Erro retentável → `registrarFalhaConsulta` com backoff.
+- Se `tentativasConsulta >= max` ou `agora > prazoConsultaAte` → `EXPIRADA`.
+
+## 3. Backoff (`domain/shared/BackoffPolicy`)
+```java
+record BackoffPolicy(Duration base, Duration max) {
+  Duration delay(int tentativa, RandomGenerator rnd) {
+    long teto = Math.min(max.toMillis(), base.toMillis() * (1L << Math.min(tentativa, 20)));
+    return Duration.ofMillis(rnd.nextLong(teto + 1));   // full jitter
+  }
+}
+```
+O `RandomGenerator` é injetável, para os testes serem determinísticos.
+Com `Retry-After`: `efetivo = max(retryAfter, delay)`.
+
+## 4. Cliente da Central (`adapter/out/central`)
+- `RestClient` sobre `JdkClientHttpRequestFactory` com connect-timeout de 2 s e read-timeout de 3 s.
+- Um `ClientHttpRequestInterceptor` assina a requisição (HMAC) e propaga `X-Correlation-Id`.
+- A resposta é lida como `byte[]`. A assinatura é verificada **antes** da desserialização. Depois disso, o JSON é
+  desserializado e os campos obrigatórios são validados (ex.: `protocolo` não vazio).
+
+### Mapeamento de erros → exceções tipadas (RNF-04)
+
+| Situação | Exceção | Retentável? | HTTP p/ frontend (chamadas síncronas) |
+|---|---|---|---|
+| Connection refused / unknown host / 503 / 502 / 500 | `CentralIndisponivelException` | ✅ | 503 `CENTRAL_INDISPONIVEL` |
+| Read/connect timeout | `CentralTimeoutException` | ✅ | 504 `CENTRAL_TIMEOUT` |
+| 429 | `CentralIndisponivelException` (com retryAfter) | ✅ | 503 |
+| Assinatura de resposta inválida, JSON malformado, campo obrigatório ausente, status não previsto | `CentralRespostaInvalidaException` | ✅ (no máx. as tentativas configuradas) | 502 `CENTRAL_RESPOSTA_INVALIDA` |
+| 422 com código de negócio | `CentralRejeicaoException(codigo, mensagem)` | ❌ | mapeado por caso (ex.: na criação → 422 `PARCELA_INELEGIVEL`) |
+| 400 / 401 / 404 inesperados | `CentralErroClienteException` | ❌ | 502 (é bug ou configuração nossa; logar como ERROR) |
+| 403 `AUTORIZACAO_NAO_ENCONTRADA` | `CentralRejeicaoException` | ❌ | 403 `AUTORIZACAO_AUSENTE` |
+
+Todas estendem `CentralIntegracaoException` (sealed) com `boolean retentavel()`, `Integer httpStatus()`,
+`Optional<Duration> retryAfter()`. O `GlobalExceptionHandler` traduz para `ProblemDetail`.
+
+## 5. Concorrência e consistência
+- Lock otimista (`@Version`) em `Operacao` como defesa adicional contra atualizações concorrentes.
+  Os comandos do usuário (reenviar/reconsultar) também passam pelo lock pessimista do worker, via `findByIdForUpdate`.
+- O índice único parcial `uk_parcela_ativa` impede que a mesma parcela entre em duas operações ativas, mesmo sob corrida.
+- O evento e a mudança de status são gravados na mesma transação. Não existe status sem evento.
