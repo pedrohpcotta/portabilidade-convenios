@@ -64,4 +64,11 @@ Uma entrada por fase. Preenchida pelo Claude Code ao fim de cada fase e revisada
 
 **Feedback do humano no checkpoint:** Aprovado. Ajustes pedidos: (1) porta do Postgres parametrizada ponta a ponta;
 (2) CI validado no GitHub antes da Fase 1. (Sem revisão independente nesta fase.)
+**Ajustes pós-checkpoint (pedidos pelo humano):**
+- `fix: T0.5 porta do Postgres parametrizada`: o backend lê as mesmas variáveis `POSTGRES_*` do compose e do
+  `.env.example`; validado com `POSTGRES_PORT=5433` no compose e no backend ao mesmo tempo.
+- Repositório privado `pedrohpcotta/portabilidade-convenios` criado com `gh`; push da `main` pelo alias SSH pessoal.
+  **CI verde na primeira execução** (run 47231265355: job Java 59 s, job frontend ok), sem correções.
+- Obs.: o login no `gh` foi feito com um token pessoal que acabou colado no chat. A IA recomendou revogá-lo e gerar outro.
+
 **Pendências para a próxima fase:** Fase 1 (central-mock: HMAC, stores, agenda, operações, simulação, admin).
