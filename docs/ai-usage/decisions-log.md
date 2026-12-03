@@ -34,3 +34,24 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 
 ---
 <!-- Novas decisões abaixo. Toda mudança de contrato/spec feita durante a implementação DEVE ser registrada aqui. -->
+
+### 2026-12-03 — Revisão de kickoff pelo Claude Code
+- **Origem:** levantado pela IA (leitura completa de CLAUDE.md, specs e ADRs antes de qualquer código), decidido pelo humano.
+- **Princípio:** as ambiguidades foram resolvidas nas specs antes do código (SDD), sem "padrões provisórios".
+
+| # | Ambiguidade / conflito | Decisão | Specs alteradas |
+|---|---|---|---|
+| D1 | A regra do ArchUnit proíbe `org.springframework.context` em `application`, mas o use case precisa disparar o envio after-commit | Novo port out `NotificadorOperacaoPort` + record `OperacaoSolicitada` em `application/port/out`; o adapter `out/notificacao` publica o evento Spring; o listener fica em `adapter/in/scheduler`. Regra do ArchUnit inalterada | 02, 06 §1–2 |
+| D2 | Um 204 da consulta podia nunca levar a `EXPIRADA` (`registrarConsultaPendente` não verificava limites) | `registrarConsultaPendente` verifica `tentativasConsulta >= max` OU `agora > prazoConsultaAte` → `EXPIRADA` + `OPERACAO_EXPIRADA`; senão segue sem evento. `agora` e os limites chegam ao domínio por parâmetro; por pedido do humano, max de tentativas + prazo ficam agrupados no value object `LimitesConsulta` (record em `domain/operacao`), também usado por `aceitarProtocolo`/`reconsultar` para calcular `prazoConsultaAte` | 02, 03, 06 §2 |
+| D3 | Prioridade dos motivos de inelegibilidade quando mais de um se aplica | `EM_OPERACAO_LOCAL` > `STATUS_NAO_ABERTA` > `DATA_PASSADA` (retorna o primeiro). `dataDesconto == hoje` → `DATA_PASSADA` (decorre do `>` estrito; confirmado pelo humano) | 01 CA-02.3, 08 U-08 |
+| D4 | Fuso do "hoje" | Datas de negócio em `America/Sao_Paulo` (Clock com `app.zone`); `Instant` em UTC, ISO-8601 com `Z` | 02 §Configuração, CLAUDE.md §7 |
+| D5 | Assinatura da resposta 401 sem `X-Signature`; secret do campo `assinatura` | Assinar com `""` no lugar da assinatura da requisição; o campo `assinatura` usa o mesmo secret do HMAC dos headers | 04 |
+| D6 | `statusAnterior`/`statusNovo` em eventos sem transição | `statusAnterior = statusNovo = status atual`, **só** para `REQUISICAO_DUPLICADA_IGNORADA`, `ENVIO_TENTATIVA_FALHOU` e `CONSULTA_FALHOU`. `REENVIO_SOLICITADO` e `RECONSULTA_SOLICITADA` registram a própria transição (`FALHA_ENVIO → SOLICITADA`, `EXPIRADA → PENDENTE`), como a spec já dizia. **Correção originada na revisão da IA:** a instrução inicial do humano incluía REENVIO/RECONSULTA entre os eventos sem transição; a IA detectou que isso deixaria as transições `FALHA_ENVIO → SOLICITADA` e `EXPIRADA → PENDENTE` sem evento, violando o RNF-05 e o I-23. O humano escolheu a opção A (manter a spec) | 01 CA-05.1, 03 §Eventos |
+| D7 | `session-log.md` já existia com uma entrada "Fase 0" | Acrescentar a entrada "Fase 0 — Bootstrap", sem recriar o arquivo | tasks T0.7 |
+
+**Ambiente e versões**
+- JDK 25 local com `--release 21` aceito; CI com Temurin 21. `.java-version` / `.sdkmanrc` (21) e `.nvmrc` (22) no repo (tasks T0.1).
+- Spring Boot: mantida a última 3.5.x. ADR-0010 **não reaberta**: acrescentado em Consequências que a linha 3.5 saiu do suporte OSS e que a migração para 4.x é a primeira evolução do README.
+- Teste de contexto do backend com Testcontainers + `@ServiceConnection` aprovado; o README (Fase 8) documenta que os testes exigem Docker (tasks T8.3).
+- Dependências de ferramenta/transitivas do frontend (ESLint e `@types`, `@vitejs/plugin-react`, `@tailwindcss/vite`, libs do `shadcn init`) aprovadas e listadas em 02 §Bibliotecas.
+- Repo git aninhado em `~/Documents` aceito; commits com identidade local do repo e trailer `Co-Authored-By: Claude` (evidência de uso de IA).

@@ -27,14 +27,24 @@
 - `static Operacao solicitar(...)` → status `SOLICITADA`, evento `OPERACAO_SOLICITADA`, `proximaTentativaEm = agora`.
 - `registrarFalhaEnvio(erro, retentavel, proximaTentativa)` → mantém `SOLICITADA` (evento `ENVIO_TENTATIVA_FALHOU`)
   ou vai para `FALHA_ENVIO` (evento `ENVIO_FALHOU_DEFINITIVO`) se não retentável ou tentativas esgotadas.
-- `aceitarProtocolo(protocolo, prazo)` → `PENDENTE`, evento `ENVIO_ACEITO`.
+- `aceitarProtocolo(protocolo, agora, limites)` → `PENDENTE`, `prazoConsultaAte = agora + limites.prazoMaximo()`, evento `ENVIO_ACEITO`.
 - `rejeitar(motivo, origem)` → `REJEITADA`, evento `OPERACAO_REJEITADA`.
-- `registrarConsultaPendente(proxima)` → sem evento (evita ruído). Atualiza `proximaTentativaEm` e `tentativasConsulta`.
-- `registrarFalhaConsulta(erro, proxima)` → evento `CONSULTA_FALHOU`; `EXPIRADA` (evento `OPERACAO_EXPIRADA`) se esgotou.
+- `registrarConsultaPendente(proxima, agora, limites)` → incrementa `tentativasConsulta` e **verifica os limites**:
+  se `tentativasConsulta >= limites.maxTentativas()` **ou** `agora > prazoConsultaAte` → `EXPIRADA` com evento `OPERACAO_EXPIRADA`;
+  senão, atualiza `proximaTentativaEm` e segue **sem evento** (evita ruído).
+- `registrarFalhaConsulta(erro, proxima, agora, limites)` → incrementa `tentativasConsulta`, evento `CONSULTA_FALHOU`; aplica a mesma
+  verificação de limites → `EXPIRADA` (evento `OPERACAO_EXPIRADA`) se estourou.
 - `confirmar()` → `CONFIRMADA`, evento `OPERACAO_CONFIRMADA`.
 - `concluir()` → `CONCLUIDA`, evento `CONTA_RECEBIMENTO_ATUALIZADA`.
 - `reenviar()` → de `FALHA_ENVIO` para `SOLICITADA`, zera `tentativasEnvio`, evento `REENVIO_SOLICITADO`.
-- `reconsultar(prazo)` → de `EXPIRADA` para `PENDENTE`, zera `tentativasConsulta`, evento `RECONSULTA_SOLICITADA`.
+- `reconsultar(agora, limites)` → de `EXPIRADA` para `PENDENTE`, zera `tentativasConsulta`, `prazoConsultaAte = agora + limites.prazoMaximo()`, evento `RECONSULTA_SOLICITADA`.
+
+**`LimitesConsulta`** (record em `domain/operacao`): `maxTentativas` (int > 0) + `prazoMaximo` (`Duration` > 0), montado
+pela `application` a partir de `app.consulta.max-tentativas` / `app.consulta.prazo-maximo`. O domínio não lê
+configuração nem relógio: `agora` (do `Clock`) e `LimitesConsulta` chegam por parâmetro. `prazoMaximo` define
+`prazoConsultaAte` ao entrar em `PENDENTE` (`aceitarProtocolo`, `reconsultar`); `maxTentativas` e `prazoConsultaAte`
+são os limites verificados em `registrarConsultaPendente` e `registrarFalhaConsulta`, que retornam os eventos gerados
+(lista possivelmente vazia).
 
 Toda mudança de status passa por um único método privado `transicionar(novo)` que valida contra
 `StatusOperacao.podeTransicionarPara(novo)` e lança `TransicaoInvalidaException` caso contrário.
@@ -92,6 +102,10 @@ Ao rejeitar, `ativa = false` na mesma transação.
 | OPERACAO_EXPIRADA | SISTEMA | tentativas, prazo |
 | REENVIO_SOLICITADO | USUARIO | — |
 | RECONSULTA_SOLICITADA | USUARIO | — |
+
+**Eventos sem mudança de status** (`REQUISICAO_DUPLICADA_IGNORADA`, `ENVIO_TENTATIVA_FALHOU`, `CONSULTA_FALHOU`):
+`statusAnterior = statusNovo = status atual`. `REENVIO_SOLICITADO` e `RECONSULTA_SOLICITADA` registram a própria
+transição (`FALHA_ENVIO → SOLICITADA`, `EXPIRADA → PENDENTE`). `statusAnterior` só é nulo em `OPERACAO_SOLICITADA`.
 
 ## Outras entidades
 

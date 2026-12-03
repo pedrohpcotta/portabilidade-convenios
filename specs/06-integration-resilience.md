@@ -19,7 +19,8 @@
    catch DataIntegrityViolation:
        se violou uk idempotency_key → (corrida de requisições concorrentes) relê por key e aplica a regra do replay
        se violou uk_parcela_ativa → 409 PARCELA_EM_OUTRA_OPERACAO
-   publica OperacaoSolicitadaEvent (after commit) → dispara envio imediato (otimização de latência)
+   notificador.operacaoSolicitada(id)   # NotificadorOperacaoPort, dentro da transação
+       → o adapter publica OperacaoSolicitada; o listener AFTER_COMMIT dispara o envio imediato (otimização de latência)
    ```
    A unicidade é garantida **pelo banco** (unique constraint), não por `if` em memória. É isso que resolve a corrida.
    A violação é identificada pelo nome da constraint.
@@ -50,15 +51,21 @@ ter exclusão mútua simples. A alternativa, um lease com coluna `processando_at
 
 ### `EnvioOperacaoWorker` (`@Scheduled(fixedDelay = poll-interval)`)
 Para cada `SOLICITADA` vencida → `EnviarOperacaoUseCase`:
-- 202 → `aceitarProtocolo(protocolo, prazo = agora + prazo-maximo)`, `proximaTentativaEm = agora + base-delay consulta`.
+- 202 → `aceitarProtocolo(protocolo, agora, limitesConsulta)` (`prazoConsultaAte = agora + prazo-maximo`), `proximaTentativaEm = agora + base-delay consulta`.
 - 422 da Central → `rejeitar(motivo, fase=ENVIO)` (rejeição síncrona) e libera as parcelas.
 - Erro retentável → `tentativasEnvio++`; se `< max` → `proximaTentativaEm = agora + backoff(tentativas)`;
   senão → `FALHA_ENVIO`.
 - Erro não retentável → `FALHA_ENVIO` imediato.
 
-Também é disparado logo após o commit da criação (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`),
-para o caminho feliz não esperar o próximo ciclo. O lock `SKIP LOCKED` evita processamento duplo entre o listener e o
-scheduler: o listener usa o mesmo método do worker, filtrando pelo id.
+Também é disparado logo após o commit da criação, para o caminho feliz não esperar o próximo ciclo:
+1. `IniciarPortabilidadeUseCase` chama `NotificadorOperacaoPort.operacaoSolicitada(operacaoId)` dentro da transação.
+2. `SpringNotificadorOperacaoAdapter` (`adapter/out/notificacao`) publica o record `OperacaoSolicitada(operacaoId)`
+   (definido em `application/port/out`) via `ApplicationEventPublisher`.
+3. Um listener em `adapter/in/scheduler` (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`) chama o mesmo
+   método do worker, filtrando pelo id.
+
+Assim `application` não depende de `org.springframework.context` e a regra do ArchUnit fica como está.
+O lock `SKIP LOCKED` evita processamento duplo entre o listener e o scheduler.
 
 ### `ConsultaStatusWorker`
 Para cada `PENDENTE` vencida → `ConsultarStatusOperacaoUseCase`:
@@ -66,7 +73,9 @@ Para cada `PENDENTE` vencida → `ConsultarStatusOperacaoUseCase`:
 - 200 REJEITADA → `rejeitar(motivo, fase=CONSULTA)` e libera as parcelas.
 - 204 + Retry-After → `registrarConsultaPendente(agora + max(retryAfter, backoff(tentativas)))`.
 - Erro retentável → `registrarFalhaConsulta` com backoff.
-- Se `tentativasConsulta >= max` ou `agora > prazoConsultaAte` → `EXPIRADA`.
+- **Nos dois casos acima** (204 e erro retentável), o agregado verifica os limites depois de incrementar
+  `tentativasConsulta`: se `tentativasConsulta >= max` ou `agora > prazoConsultaAte` → `EXPIRADA` com evento
+  `OPERACAO_EXPIRADA`. Um 204 dentro dos limites não gera evento.
 
 ## 3. Backoff (`domain/shared/BackoffPolicy`)
 ```java

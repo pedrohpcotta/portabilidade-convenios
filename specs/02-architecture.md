@@ -33,6 +33,7 @@ br.com.portabilidade
 │   │   ├── TipoEvento.java
 │   │   ├── OrigemEvento.java
 │   │   ├── ContaRecebimento.java       # record com validação
+│   │   ├── LimitesConsulta.java        # record: maxTentativas + prazoMaximo da consulta
 │   │   └── TransicaoInvalidaException.java
 │   ├── autorizacao/Autorizacao.java
 │   ├── agenda/Parcela.java, StatusParcela.java, Elegibilidade.java
@@ -40,7 +41,8 @@ br.com.portabilidade
 ├── application/
 │   ├── port/in/                  # interfaces dos casos de uso
 │   ├── port/out/                 # CentralConveniosPort, OperacaoRepositoryPort, EventoRepositoryPort,
-│   │                             # AutorizacaoRepositoryPort, CarteiraRepositoryPort
+│   │                             # AutorizacaoRepositoryPort, CarteiraRepositoryPort,
+│   │                             # NotificadorOperacaoPort (+ record OperacaoSolicitada — ver 06 §2)
 │   └── usecase/
 │       ├── RegistrarAutorizacaoUseCase
 │       ├── ConsultarAgendaUseCase
@@ -54,6 +56,7 @@ br.com.portabilidade
 │   ├── in/web/                   # controllers, DTOs (records), GlobalExceptionHandler, CorrelationIdFilter
 │   ├── in/scheduler/             # EnvioOperacaoWorker, ConsultaStatusWorker (@Scheduled)
 │   ├── out/central/              # CentralConveniosHttpClient, HmacSigner, DTOs da Central, ErrorMapper
+│   ├── out/notificacao/          # SpringNotificadorOperacaoAdapter (publica OperacaoSolicitada via ApplicationEventPublisher)
 │   └── out/persistence/          # entidades JPA, Spring Data repos, mappers, adapters dos ports
 └── config/                       # AppProperties (@ConfigurationProperties), ClockConfig, RestClientConfig, SchedulingConfig
 ```
@@ -63,6 +66,10 @@ br.com.portabilidade
 - `application` depende só de `domain`, dos próprios `port`s e de `org.springframework.transaction`/`stereotype` (permitido para `@Transactional`/`@Service`).
 - `adapter.*` dependem de `application.port` e `domain`; nunca entre si (`adapter.in` ↛ `adapter.out`).
 - Controllers não acessam repositories diretamente.
+- Eventos de aplicação: o use case nunca usa `ApplicationEventPublisher` diretamente (exigiria `org.springframework.context`
+  em `application`). Ele chama `NotificadorOperacaoPort`; o adapter `out/notificacao` publica o evento Spring. O payload
+  (`OperacaoSolicitada`, record Java puro) fica em `application.port.out`, para que o listener em `adapter.in.scheduler`
+  dependa só do port, nunca de `adapter.out`.
 
 ## Central mock
 
@@ -117,15 +124,23 @@ spring-boot-starter-web, validation, actuator. Teste: spring-boot-starter-test.
 | date-fns | Formatação de datas pt-BR |
 | lucide-react | Ícones (padrão shadcn) |
 | **Teste:** vitest, @testing-library/react, @testing-library/user-event, msw, jsdom | Testes de componente com API mockada |
+| **Dependências de ferramenta/transitivas:** typescript, eslint (+ plugins do template Vite) e `@types/*`, @vitejs/plugin-react, @tailwindcss/vite, e as libs instaladas pelo `shadcn init` (class-variance-authority, clsx, tailwind-merge, tw-animate-css, @radix-ui/*) | Vêm com o template Vite e com o shadcn/ui; aprovadas na revisão de kickoff |
 
 ## Versões
 Java 21 (LTS) · Spring Boot 3.5.x (última da linha 3) · Node 22 LTS · React 19 · Vite (estável atual) · Postgres 16.
+Versões fixadas para quem clona: `.java-version` e `.sdkmanrc` (21), `.nvmrc` (22). O build Java usa `--release 21`
+(JDK mais novo localmente é aceito); o CI usa Temurin 21 e Node 22.
 Spring Boot 3.5 foi escolhido pela maturidade do ecossistema. A migração para 4.x fica listada nas evoluções (ADR-0010).
 
 ## Configuração (backend `application.yml` — chaves principais)
 
+**Fuso horário:** datas de negócio (`LocalDate`: "hoje", `dataDesconto`) são calculadas em `America/Sao_Paulo`, via
+`Clock` configurado com `app.zone`. Instantes (`Instant`) são persistidos em `timestamptz` e trafegados em UTC,
+ISO-8601 com `Z` (ex.: `2026-12-03T22:00:00Z`). O `central-mock` segue a mesma regra para gerar a agenda.
+
 ```yaml
 app:
+  zone: America/Sao_Paulo          # zona das datas de negócio ("hoje", dataDesconto); o Clock usa esta zona
   credor-cessionario: "NOVA-CREDORA-SA"
   central:
     base-url: ${CENTRAL_BASE_URL:http://localhost:8081}

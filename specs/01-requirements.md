@@ -26,6 +26,9 @@ O SISTEMA DEVE exibir as parcelas futuras com valor, data de desconto, convênio
 - CA-02.2: Cada parcela retorna `parcelaId, convenioId, convenioNome, valor, dataDesconto, status, credorAtual, elegivel, motivoInelegibilidade`.
 - CA-02.3: Parcela é **elegível** se e somente se: `status = ABERTA`, `dataDesconto > hoje`, e não está reservada
   por uma operação ativa local. Caso contrário, `motivoInelegibilidade` ∈ {`STATUS_NAO_ABERTA`, `DATA_PASSADA`, `EM_OPERACAO_LOCAL`}.
+  Quando mais de um motivo se aplica, retorna-se **o primeiro** na prioridade
+  `EM_OPERACAO_LOCAL` > `STATUS_NAO_ABERTA` > `DATA_PASSADA` (ex.: parcela da nossa operação ativa, que a Central
+  mostra como `EM_PORTABILIDADE`, retorna `EM_OPERACAO_LOCAL`). "Hoje" é a data em `America/Sao_Paulo`.
 - CA-02.4: Agenda ordenada por `dataDesconto` asc.
 
 ### RF-03 — Iniciar operação de portabilidade
@@ -56,6 +59,7 @@ O SISTEMA DEVE registrar e exibir, por operação, a sequência de eventos: quan
 cada tentativa falha de integração, e o retorno da Central (HTTP status, protocolo, motivo).
 
 - CA-05.1: Cada evento tem `tipo, statusAnterior, statusNovo, origem (USUARIO|SISTEMA|CENTRAL), detalhe (JSON), ocorridoEm`.
+  Em eventos sem mudança de status, `statusAnterior = statusNovo = status atual` (ver `03-domain-model.md` §Eventos).
 - CA-05.2: Eventos exibidos em ordem cronológica na tela de detalhe.
 - CA-05.3: Reenvio duplicado (replay idempotente) gera evento `REQUISICAO_DUPLICADA_IGNORADA`.
 

@@ -98,7 +98,8 @@ docker compose up --build
 - Arquitetura hexagonal no backend (ver `specs/02-architecture.md`). Regras checadas por ArchUnit.
 - `domain` é Java puro: sem Spring, sem JPA, sem Jackson.
 - Injeção por construtor. Sem `@Autowired` em campo.
-- Datas: `java.time` e sempre via `Clock` injetado (testabilidade).
+- Datas: `java.time` e sempre via `Clock` injetado (testabilidade). Datas de negócio (`LocalDate`, "hoje") em
+  `America/Sao_Paulo` (`app.zone`); `Instant` persistido e trafegado em UTC (ISO-8601 com `Z`).
 - Dinheiro: `BigDecimal` com escala 2. Nunca `double`.
 - Erros HTTP: `ProblemDetail` (RFC 9457) com propriedade `code` (ver `specs/05-backend-api.md` §Erros).
 - Logs estruturados com `correlationId` no MDC. Nunca logue dados bancários completos (mascarar conta).

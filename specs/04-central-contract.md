@@ -39,12 +39,16 @@ responseStringToSign =
 ```
 O backend **verifica antes de desserializar**. Se falhar → `CentralRespostaInvalidaException`.
 
+Se a requisição não trouxe `X-Signature` (ex.: o 401 por header ausente), a resposta é assinada com `""` (string vazia)
+no lugar de `X-Signature-da-requisição`.
+
 ### Campo `assinatura` no corpo da operação
 Exigido pelo contrato do desafio. É a assinatura dos campos de negócio, que representa o "de acordo" do cessionário:
 ```
 assinatura = Base64(HMAC-SHA256(secret,
   beneficiarioId + "|" + sort(parcelas).join(",") + "|" + credorCessionario + "|" + banco + "|" + agencia + "|" + conta))
 ```
+O `secret` é o **mesmo** do HMAC dos headers (o associado ao `X-Key-Id`).
 Inválida → **422** `{ "codigo": "ASSINATURA_OPERACAO_INVALIDA" }`.
 
 ## Formato de erro

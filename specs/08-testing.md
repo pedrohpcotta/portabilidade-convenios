@@ -31,7 +31,9 @@ para assinar dinamicamente.
 - **U-05** `RequestHashTest`: ordem das parcelas não altera o hash; mudar a conta altera.
 - **U-06** `HmacSignerTest`: vetor conhecido; corpo adulterado falha; timestamp fora da janela falha; comparação em tempo constante (uso de `MessageDigest.isEqual`).
 - **U-07** `CentralErrorMapperTest`: cada linha da tabela de `06-integration-resilience.md` §4 vira a exceção e a retentabilidade corretas.
-- **U-08** `ElegibilidadeTest`: as três regras de inelegibilidade.
+- **U-08** `ElegibilidadeTest`: as três regras de inelegibilidade e a prioridade quando mais de uma se aplica
+  (`EM_OPERACAO_LOCAL` > `STATUS_NAO_ABERTA` > `DATA_PASSADA`); `dataDesconto == hoje` é inelegível (`DATA_PASSADA`),
+  com "hoje" em `America/Sao_Paulo`.
 
 ### Backend — Arquitetura
 - **A-01** `ArchitectureTest`: as regras de `02-architecture.md` §Regras de dependência.

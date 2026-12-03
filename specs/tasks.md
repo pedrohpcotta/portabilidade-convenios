@@ -6,13 +6,13 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 ---
 
 ## Fase 0 — Bootstrap do monorepo
-- [ ] T0.1 `git init`, `.gitignore` (Java, Node, IDE), `.editorconfig`, `pom.xml` agregador com módulos `backend` e `central-mock`, Maven Wrapper.
+- [ ] T0.1 `git init`, `.gitignore` (Java, Node, IDE), `.editorconfig`, `.java-version` + `.sdkmanrc` (21), `.nvmrc` (22), `pom.xml` agregador com módulos `backend` e `central-mock`, Maven Wrapper.
 - [ ] T0.2 Gerar `backend` (Spring Boot 3.5, Java 21: web, validation, data-jpa, actuator, flyway, postgresql, springdoc; test: testcontainers, wiremock, awaitility, archunit). Pacotes vazios conforme `02-architecture.md`.
 - [ ] T0.3 Gerar `central-mock` (web, validation, actuator). Porta 8081.
 - [ ] T0.4 Gerar `frontend` com Vite (react-ts), Tailwind, shadcn/ui init, TanStack Query, React Router, rhf+zod, sonner, Vitest+RTL+MSW. Scripts `dev`, `build`, `test`, `lint`, `typecheck`.
 - [ ] T0.5 `docker-compose.yml` com `postgres:16` (db `portabilidade`, usuário/senha via env) — os demais serviços entram na Fase 8.
 - [ ] T0.6 GitHub Actions `ci.yml`: job Java (`./mvnw verify`, com Docker disponível para Testcontainers) e job Node (`npm ci && npm run lint && npm run typecheck && npm test`).
-- [ ] T0.7 Criar `docs/ai-usage/session-log.md` com a entrada da Fase 0.
+- [ ] T0.7 Acrescentar a entrada "Fase 0 — Bootstrap" em `docs/ai-usage/session-log.md` (o arquivo já existe; não recriar).
 
 **✅ Checkpoint 0:** `./mvnw verify` e `npm test` passam (com testes de contexto vazios). Parar para revisão.
 
@@ -101,7 +101,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 ## Fase 8 — Empacotamento e documentação
 - [ ] T8.1 Dockerfiles multi-stage (backend, central-mock, frontend com nginx) + `docker-compose.yml` completo com healthchecks e `depends_on: condition: service_healthy`.
 - [ ] T8.2 `scripts/smoke.sh`: fluxo feliz + REJ contra o compose (curl + jq), terminando em CONCLUIDA/REJEITADA.
-- [ ] T8.3 `README.md` com: execução (compose e local, módulo a módulo), arquitetura (diagrama), decisões (links das ADRs), bibliotecas e justificativas, simulação da Central (taxas, prefixos, admin), trade-offs, o que faria com mais tempo, roteiro de demo e uso de IA (link para `docs/ai-usage/`).
+- [ ] T8.3 `README.md` com: execução (compose e local, módulo a módulo; os testes do backend exigem Docker por causa do Testcontainers), arquitetura (diagrama), decisões (links das ADRs), bibliotecas e justificativas, simulação da Central (taxas, prefixos, admin), trade-offs, o que faria com mais tempo, roteiro de demo e uso de IA (link para `docs/ai-usage/`).
 - [ ] T8.4 Revisar `docs/ai-usage/` (session-log completo, decisions-log, métricas: nº de testes, cobertura se houver).
 - [ ] T8.5 Rodar tudo do zero num clone limpo seguindo só o README.
 
