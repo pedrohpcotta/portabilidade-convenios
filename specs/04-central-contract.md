@@ -55,6 +55,19 @@ Inválida → **422** `{ "codigo": "ASSINATURA_OPERACAO_INVALIDA" }`.
 ```json
 { "codigo": "STRING_MAIUSCULA", "mensagem": "texto legível" }
 ```
+Códigos genéricos (D8), além dos específicos de cada endpoint:
+
+| HTTP | codigo | Quando |
+|---|---|---|
+| 400 | `DADOS_INVALIDOS` | corpo malformado, campo obrigatório ausente, lista de parcelas vazia ou com repetição |
+| 400 | `IDEMPOTENCY_KEY_OBRIGATORIA` | `POST /operacoes-portabilidade` sem `Idempotency-Key` |
+| 401 | `ASSINATURA_INVALIDA` | ver §Assinatura |
+| 404 | `RECURSO_NAO_ENCONTRADO` | rota inexistente |
+| 500 | `ERRO_INTERNO` | erro inesperado do mock |
+| 503 | `CENTRAL_INDISPONIVEL` | falha simulada |
+| 504 | `CENTRAL_TIMEOUT` | falha simulada (ver `taxaTimeout`) |
+
+Toda resposta de erro também é assinada (§Assinatura).
 
 ---
 
@@ -92,13 +105,18 @@ Header `Idempotency-Key` **obrigatório** (400 se ausente).
 }
 ```
 - **202** `{ "protocolo": "PROT-<uuid>" }`
+- Ordem das validações (D11): `Idempotency-Key` (400) → corpo (400 `DADOS_INVALIDOS`) → replay/reuso da chave →
+  `assinatura` (422) → autorização (403) → parcelas (422). Só operações **aceitas** ficam registradas para idempotência.
+- `requestHash` da idempotência = `hex(SHA-256(stringCanonica))`, em que `stringCanonica` é a mesma string assinada
+  no campo `assinatura` (parcelas ordenadas). A ordem das parcelas no corpo não altera o hash.
 - Mesma `Idempotency-Key` + mesmo corpo → **202 com o mesmo protocolo** + header `Idempotent-Replayed: true`.
 - Mesma chave + corpo diferente → 422 `IDEMPOTENCY_KEY_REUTILIZADA`.
 - 422 `PARCELA_INDISPONIVEL` (não ABERTA ou de outro beneficiário) · 403 `AUTORIZACAO_NAO_ENCONTRADA` · 422 `ASSINATURA_OPERACAO_INVALIDA`.
 - Ao aceitar: parcelas passam a `EM_PORTABILIDADE`.
 
 ### 4. `GET /operacoes-portabilidade/{protocolo}`
-- Enquanto pendente: **204** + `Retry-After: <segundos>` (1–5).
+- Enquanto pendente: **204** + `Retry-After: <segundos>` (1–5). Valor (D10): `ceil(segundos até confirmarEm)`,
+  limitado a [1, 5].
 - Final: **200** `{ "protocolo": "...", "status": "CONFIRMADA" | "REJEITADA", "motivoRejeicao": null | "..." }`
 - 404 `PROTOCOLO_NAO_ENCONTRADO`.
 
@@ -113,9 +131,22 @@ Header `Idempotency-Key` **obrigatório** (400 se ausente).
 
 ### Geração da agenda (determinística)
 Para cada convênio autorizado: `Random(seed = hash(beneficiarioId + convenioId))` gera de 6 a 12 parcelas mensais
-a partir do próximo mês (dia 5), com valor entre 120,00 e 900,00. Cerca de 15% das parcelas são geradas como `EM_PORTABILIDADE`
+a partir do próximo mês (dia 5; "hoje" em `America/Sao_Paulo`), com valor entre 120,00 e 900,00. Cerca de 15% das parcelas são geradas como `EM_PORTABILIDADE`
 com outro credor (aparecem como inelegíveis). O credor atual vem de {`BANCO-ALFA`, `FINANCEIRA-BETA`}. A agenda é
 gerada uma vez e mantida em memória, porque as mudanças de status precisam persistir até o reset.
+`parcelaId = "PAR-" + UUID.nameUUIDFromBytes(beneficiarioId + "|" + convenioId + "|" + n)` (D13): determinístico e
+único globalmente (o backend tem `uk_parcela_ativa` sobre `parcela_id`).
+
+### Configuração do mock (D14)
+```yaml
+central:
+  zone: America/Sao_Paulo
+  hmac:
+    key-id: ${CENTRAL_KEY_ID}            # mesmas variáveis do backend
+    secret: ${CENTRAL_HMAC_SECRET}       # defaults só no perfil local (padrão)
+    clock-skew-tolerance: 300s
+simulacao:                               # SimulacaoProperties (padrões da tabela abaixo)
+```
 
 Convênios fixos: `CONV-001` Governo do Estado — Servidores · `CONV-002` Prefeitura Municipal — Servidores ·
 `CONV-003` Aposentados e Pensionistas · `CONV-004` Forças Armadas — Militares.
@@ -136,14 +167,17 @@ Motivos de rejeição: `MARGEM_CONSIGNAVEL_INSUFICIENTE`, `PARCELA_LIQUIDADA_PEL
 | Propriedade | Padrão | Efeito |
 |---|---|---|
 | `taxaIndisponibilidade` | 0.10 | responde 503 `CENTRAL_INDISPONIVEL` |
-| `taxaTimeout` | 0.05 | dorme 5 s antes de responder (maior que o read-timeout de 3 s do backend) |
-| `taxaTimeoutAposProcessar` | 0.05 | **só no POST de operação:** processa e grava, depois dorme 5 s (resposta perdida) |
-| `taxaRespostaInvalida` | 0.03 | devolve corpo malformado **ou** assinatura de resposta errada |
+| `taxaTimeout` | 0.05 | **não processa**; dorme `duracaoTimeout` (maior que o read-timeout de 3 s do backend) e responde 504 `CENTRAL_TIMEOUT` (D9) |
+| `taxaTimeoutAposProcessar` | 0.05 | **só no POST de operação:** processa e grava, depois dorme `duracaoTimeout` (resposta perdida) |
+| `taxaRespostaInvalida` | 0.03 | **não processa**; devolve 200 com corpo JSON truncado **ou** a resposta normal com assinatura errada (50/50) (D9) |
+| `duracaoTimeout` | 5s | duração do sono nas falhas de timeout (D13); executada por um `Pausador` injetável, para os testes não dormirem |
 | `taxaRejeicao` | 0.20 | decisão assíncrona REJEITADA |
 | `latenciaMinMs` / `latenciaMaxMs` | 3000 / 10000 | tempo até a confirmação |
 | `habilitada` | true | se false, nenhuma falha aleatória (útil em testes) |
 
-As falhas aleatórias se aplicam a agenda, POST de operação e GET de status. **Não** se aplicam a `/convenios` nem a `/admin`.
+As falhas aleatórias se aplicam a agenda, POST de operação e GET de status. **Não** se aplicam a `/convenios`,
+`/autorizacoes` nem a `/admin`. Há um sorteio por requisição (`RandomGenerator` injetável), com faixas cumulativas na ordem
+indisponibilidade → timeout → timeout após processar (só no POST de operação) → resposta inválida.
 
 ### Cenários determinísticos (por prefixo do `beneficiarioId`, para demo e testes)
 
@@ -157,4 +191,6 @@ As falhas aleatórias se aplicam a agenda, POST de operação e GET de status. *
 | `INVALIDA` | GET de status devolve 2× assinatura inválida, depois a resposta correta |
 | qualquer outro | segue as taxas aleatórias |
 
-Os cenários determinísticos têm precedência e ignoram as taxas aleatórias.
+Os cenários determinísticos têm precedência e ignoram as taxas aleatórias (D12): um beneficiário com prefixo **nunca**
+sofre falha aleatória, em nenhum endpoint, e os endpoints que o cenário não cita funcionam normalmente. `TIMEOUT` vale para
+o primeiro aceite **por `Idempotency-Key`** (o replay responde normalmente). O contador do `INVALIDA` é por protocolo.

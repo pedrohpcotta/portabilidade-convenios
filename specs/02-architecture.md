@@ -76,7 +76,7 @@ br.com.portabilidade
 ```
 br.com.centralconvenios.mock
 ├── api/              # controllers: AutorizacaoController, AgendaController, OperacaoController, ConvenioController, AdminController
-├── security/         # HmacSigner, HmacVerificationFilter (requisição), HmacResponseSigningAdvice (resposta)
+├── security/         # HmacSigner, HmacVerificationFilter (requisição), HmacResponseSigningFilter (resposta, ContentCachingResponseWrapper)
 ├── simulation/       # SimulacaoProperties, SimulacaoService (sorteio de falhas), CenarioDeterministico
 ├── store/            # repositórios em memória (ConcurrentHashMap) — autorizações, agendas, operações, idempotência
 ├── agenda/           # AgendaGenerator (determinístico por seed)

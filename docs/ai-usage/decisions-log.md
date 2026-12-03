@@ -56,6 +56,19 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 - Dependências de ferramenta/transitivas do frontend (ESLint e `@types`, `@vitejs/plugin-react`, `@tailwindcss/vite`, libs do `shadcn init`) aprovadas e listadas em 02 §Bibliotecas.
 - Repo git aninhado em `~/Documents` aceito; commits com identidade local do repo e trailer `Co-Authored-By: Claude` (evidência de uso de IA).
 
+### 2026-12-03 — Revisão da Fase 1 (central-mock)
+- **Origem:** levantado pela IA no plano da Fase 1; aprovado pelo humano junto com o plano.
+
+| # | Lacuna na spec 04 | Decisão |
+|---|---|---|
+| D8 | "400 dados inválidos" / "400 se ausente" sem `codigo` | `DADOS_INVALIDOS`, `IDEMPOTENCY_KEY_OBRIGATORIA`, `RECURSO_NAO_ENCONTRADO`, `ERRO_INTERNO`; erros sempre assinados |
+| D9 | `taxaTimeout` e `taxaRespostaInvalida` processam ou não? | Não processam. Timeout dorme e responde 504 `CENTRAL_TIMEOUT`; resposta inválida = JSON truncado ou assinatura errada (50/50). Só `taxaTimeoutAposProcessar` processa |
+| D10 | Regra do `Retry-After` | `ceil(segundos até confirmarEm)` limitado a [1, 5] |
+| D11 | `requestHash` e ordem das validações do POST de operação | Hash da mesma string canônica do campo `assinatura`; ordem chave → corpo → replay → assinatura → autorização → parcelas |
+| D12 | Detalhes dos cenários | Prefixo nunca sofre falha aleatória; `TIMEOUT` por `Idempotency-Key`; contador `INVALIDA` por protocolo |
+| D13 | Testabilidade do sono e IDs de parcela | `duracaoTimeout` configurável + `Pausador` injetável; `parcelaId` via `UUID.nameUUIDFromBytes` |
+| D14 | Assinatura de resposta por filtro; config de chaves | `HmacResponseSigningFilter` (no lugar do advice citado na 02); `central.hmac.*` com as mesmas env vars do backend |
+
 ### 2026-12-03 — Frontend: ESLint + TypeScript 6.0 (T0.4)
 - **Origem:** levantado pela IA durante a T0.4, decidido pelo humano.
 - **Contexto:** o template atual do Vite (`create-vite` 9.4) troca o ESLint pelo **oxlint** e traz **TypeScript 7** (nativo). O `typescript-eslint` só suporta TypeScript `< 6.1`, então ESLint e TS 7 não funcionam juntos.
