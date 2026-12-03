@@ -1,0 +1,12 @@
+# Perfil de desenvolvimento local: defaults apontando para o docker-compose e o central-mock.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/portabilidade}
+    username: ${DB_USERNAME:portabilidade}
+    password: ${DB_PASSWORD:portabilidade}
+
+app:
+  central:
+    base-url: ${CENTRAL_BASE_URL:http://localhost:8081}
+    key-id: ${CENTRAL_KEY_ID:plataforma-portabilidade}
+    hmac-secret: ${CENTRAL_HMAC_SECRET:local-dev-secret-change-me}

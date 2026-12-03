@@ -1,0 +1,14 @@
+# Perfil de teste (08-testing.md): o datasource vem do Testcontainers via @ServiceConnection.
+app:
+  central:
+    base-url: http://localhost:0
+    key-id: plataforma-portabilidade
+    hmac-secret: test-secret
+  envio:
+    base-delay: 50ms
+    max-delay: 200ms
+  consulta:
+    base-delay: 50ms
+    max-delay: 200ms
+  workers:
+    poll-interval: 100ms

@@ -1,0 +1,55 @@
+# Configuração base. Segredos e conexão vêm de variáveis de ambiente.
+# Defaults de desenvolvimento ficam só no perfil `local` (CLAUDE.md §6), que é o perfil padrão.
+spring:
+  application:
+    name: backend
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  zone: America/Sao_Paulo
+  credor-cessionario: "NOVA-CREDORA-SA"
+  central:
+    base-url: ${CENTRAL_BASE_URL}
+    key-id: ${CENTRAL_KEY_ID}
+    hmac-secret: ${CENTRAL_HMAC_SECRET}
+    connect-timeout: 2s
+    read-timeout: 3s
+    clock-skew-tolerance: 300s
+  envio:
+    base-delay: 1s
+    max-delay: 30s
+    max-tentativas: 6
+  consulta:
+    base-delay: 2s
+    max-delay: 30s
+    max-tentativas: 30
+    prazo-maximo: 10m
+  workers:
+    enabled: true
+    poll-interval: 1s
+    batch-size: 20
