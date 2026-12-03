@@ -1,9 +1,9 @@
 # Perfil de desenvolvimento local: defaults apontando para o docker-compose e o central-mock.
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/portabilidade}
-    username: ${DB_USERNAME:portabilidade}
-    password: ${DB_PASSWORD:portabilidade}
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:portabilidade}
+    username: ${POSTGRES_USER:portabilidade}
+    password: ${POSTGRES_PASSWORD:portabilidade}
 
 app:
   central:

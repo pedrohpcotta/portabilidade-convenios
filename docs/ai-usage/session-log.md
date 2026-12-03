@@ -62,5 +62,6 @@ Uma entrada por fase. Preenchida pelo Claude Code ao fim de cada fase e revisada
   (backend no perfil `local` respondeu `/actuator/health` UP). Quem tiver a 5432 livre usa o padrão.
 - Avisos não bloqueantes nos testes Java com JDK 25: o Mockito se anexa dinamicamente como agente. Isso não acontece no CI (JDK 21).
 
-**Feedback do humano no checkpoint:** _(pendente)_
+**Feedback do humano no checkpoint:** Aprovado. Ajustes pedidos: (1) porta do Postgres parametrizada ponta a ponta;
+(2) CI validado no GitHub antes da Fase 1. (Sem revisão independente nesta fase.)
 **Pendências para a próxima fase:** Fase 1 (central-mock: HMAC, stores, agenda, operações, simulação, admin).
