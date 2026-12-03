@@ -1,0 +1,13 @@
+# Central de Convênios simulada. Chaves HMAC e SimulacaoProperties entram na Fase 1.
+spring:
+  application:
+    name: central-mock
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
