@@ -124,10 +124,10 @@ spring-boot-starter-web, validation, actuator. Teste: spring-boot-starter-test.
 | date-fns | Formatação de datas pt-BR |
 | lucide-react | Ícones (padrão shadcn) |
 | **Teste:** vitest, @testing-library/react, @testing-library/user-event, msw, jsdom | Testes de componente com API mockada |
-| **Dependências de ferramenta/transitivas:** typescript, eslint (+ plugins do template Vite) e `@types/*`, @vitejs/plugin-react, @tailwindcss/vite, e as libs instaladas pelo `shadcn init` (class-variance-authority, clsx, tailwind-merge, tw-animate-css, @radix-ui/*) | Vêm com o template Vite e com o shadcn/ui; aprovadas na revisão de kickoff |
+| **Dependências de ferramenta/transitivas:** typescript (~6.0), eslint + @eslint/js + typescript-eslint + eslint-plugin-react-hooks + eslint-plugin-react-refresh + globals, `@types/*`, @vitejs/plugin-react, @tailwindcss/vite, @testing-library/dom (peer do RTL), e as libs instaladas pelo `shadcn init` (preset radix-nova: shadcn, radix-ui, class-variance-authority, cn, tw-animate-css, @fontsource-variable/geist) | Vêm com o template Vite e com o shadcn/ui; aprovadas na revisão de kickoff. `cn` é o pacote oficial do shadcn que substitui clsx + tailwind-merge |
 
 ## Versões
-Java 21 (LTS) · Spring Boot 3.5.x (última da linha 3) · Node 22 LTS · React 19 · Vite (estável atual) · Postgres 16.
+Java 21 (LTS) · Spring Boot 3.5.x (última da linha 3) · Node 22 LTS · React 19 · Vite (estável atual) · TypeScript 6.0 · Postgres 16.
 Versões fixadas para quem clona: `.java-version` e `.sdkmanrc` (21), `.nvmrc` (22). O build Java usa `--release 21`
 (JDK mais novo localmente é aceito); o CI usa Temurin 21 e Node 22.
 Spring Boot 3.5 foi escolhido pela maturidade do ecossistema. A migração para 4.x fica listada nas evoluções (ADR-0010).

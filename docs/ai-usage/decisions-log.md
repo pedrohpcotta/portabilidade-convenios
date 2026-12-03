@@ -55,3 +55,10 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 - Teste de contexto do backend com Testcontainers + `@ServiceConnection` aprovado; o README (Fase 8) documenta que os testes exigem Docker (tasks T8.3).
 - Dependências de ferramenta/transitivas do frontend (ESLint e `@types`, `@vitejs/plugin-react`, `@tailwindcss/vite`, libs do `shadcn init`) aprovadas e listadas em 02 §Bibliotecas.
 - Repo git aninhado em `~/Documents` aceito; commits com identidade local do repo e trailer `Co-Authored-By: Claude` (evidência de uso de IA).
+
+### 2026-12-03 — Frontend: ESLint + TypeScript 6.0 (T0.4)
+- **Origem:** levantado pela IA durante a T0.4, decidido pelo humano.
+- **Contexto:** o template atual do Vite (`create-vite` 9.4) troca o ESLint pelo **oxlint** e traz **TypeScript 7** (nativo). O `typescript-eslint` só suporta TypeScript `< 6.1`, então ESLint e TS 7 não funcionam juntos.
+- **Opções:** (a) ESLint 10 + typescript-eslint com TypeScript fixado em ~6.0; (b) oxlint + TS 7, como no template (exigiria mudar a lista aprovada).
+- **Decisão:** (a). Segue a lista aprovada em `02-architecture.md` e mantém o ecossistema maduro. Removidos o oxlint e o `.oxlintrc.json` do template.
+- **Também registrado:** o `shadcn init` (preset radix-nova) instalou `cn` (pacote oficial do shadcn que substitui clsx + tailwind-merge), `radix-ui` (pacote único no lugar de `@radix-ui/*`) e `@fontsource-variable/geist`. A lista de dependências de ferramenta em `02` foi corrigida para refletir o que foi instalado de fato.
