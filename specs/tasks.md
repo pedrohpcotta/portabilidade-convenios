@@ -12,7 +12,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T0.4 Gerar `frontend` com Vite (react-ts), Tailwind, shadcn/ui init, TanStack Query, React Router, rhf+zod, sonner, Vitest+RTL+MSW. Scripts `dev`, `build`, `test`, `lint`, `typecheck`.
 - [x] T0.5 `docker-compose.yml` com `postgres:16` (db `portabilidade`, usuário/senha via env) — os demais serviços entram na Fase 8.
 - [x] T0.6 GitHub Actions `ci.yml`: job Java (`./mvnw verify`, com Docker disponível para Testcontainers) e job Node (`npm ci && npm run lint && npm run typecheck && npm test`).
-- [ ] T0.7 Acrescentar a entrada "Fase 0 — Bootstrap" em `docs/ai-usage/session-log.md` (o arquivo já existe; não recriar).
+- [x] T0.7 Acrescentar a entrada "Fase 0 — Bootstrap" em `docs/ai-usage/session-log.md` (o arquivo já existe; não recriar).
 
 **✅ Checkpoint 0:** `./mvnw verify` e `npm test` passam (com testes de contexto vazios). Parar para revisão.
 
