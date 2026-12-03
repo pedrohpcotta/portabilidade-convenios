@@ -19,7 +19,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 ---
 
 ## Fase 1 — Central mock (`04-central-contract.md`)
-- [ ] T1.1 `HmacSigner` (sign/verify de requisição e resposta, tempo constante, tolerância de clock) + testes (M-01 parcial).
+- [x] T1.1 `HmacSigner` (sign/verify de requisição e resposta, tempo constante, tolerância de clock) + testes (M-01 parcial).
 - [ ] T1.2 `HmacVerificationFilter` (rejeita 401; ignora `/admin/**` e `/actuator/**`) e assinatura de todas as respostas (filtro com `ContentCachingResponseWrapper`). Teste M-01.
 - [ ] T1.3 Stores em memória + `GET /convenios` + `POST /autorizacoes` idempotente.
 - [ ] T1.4 `AgendaGenerator` determinístico + `GET /beneficiarios/{id}/agenda` (403 sem autorização). Teste M-05.
