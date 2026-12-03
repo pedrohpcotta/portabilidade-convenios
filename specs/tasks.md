@@ -10,7 +10,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T0.2 Gerar `backend` (Spring Boot 3.5, Java 21: web, validation, data-jpa, actuator, flyway, postgresql, springdoc; test: testcontainers, wiremock, awaitility, archunit). Pacotes vazios conforme `02-architecture.md`.
 - [x] T0.3 Gerar `central-mock` (web, validation, actuator). Porta 8081.
 - [x] T0.4 Gerar `frontend` com Vite (react-ts), Tailwind, shadcn/ui init, TanStack Query, React Router, rhf+zod, sonner, Vitest+RTL+MSW. Scripts `dev`, `build`, `test`, `lint`, `typecheck`.
-- [ ] T0.5 `docker-compose.yml` com `postgres:16` (db `portabilidade`, usuário/senha via env) — os demais serviços entram na Fase 8.
+- [x] T0.5 `docker-compose.yml` com `postgres:16` (db `portabilidade`, usuário/senha via env) — os demais serviços entram na Fase 8.
 - [ ] T0.6 GitHub Actions `ci.yml`: job Java (`./mvnw verify`, com Docker disponível para Testcontainers) e job Node (`npm ci && npm run lint && npm run typecheck && npm test`).
 - [ ] T0.7 Acrescentar a entrada "Fase 0 — Bootstrap" em `docs/ai-usage/session-log.md` (o arquivo já existe; não recriar).
 
