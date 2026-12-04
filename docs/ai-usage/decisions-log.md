@@ -91,6 +91,28 @@ Detalhe de implementação decidido pela IA: o status real do endpoint é mantid
 assinatura é válida sobre os bytes truncados, para que o defeito fique só no corpo. O truncamento saiu do handler de
 exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Teste escrito antes e visto falhando.
 
+### 2026-12-03 — Revisão da Fase 4 (backend: casos de uso síncronos e API)
+- **Origem:** o comportamento do `POST /operacoes` (não chama o envio da Central, só persiste e notifica), o tratamento da
+  corrida (constraint pelo nome, releitura em transação nova, `uk_parcela_ativa` → 409), o I-03 com 10 threads e o teste
+  do catálogo de erros vieram do humano no Checkpoint 3. As lacunas abaixo foram levantadas pela IA no plano da Fase 4 e
+  aprovadas pelo humano junto com o plano, exceto a D42, decidida pelo humano durante a T4.1.
+
+| # | Lacuna | Decisão |
+|---|---|---|
+| D30 | O ArchUnit proíbe `org.springframework.dao` em `application`, então o use case não pode capturar `DataIntegrityViolationException` | O adapter de persistência captura a exceção, identifica a constraint pelo **nome** e lança `UnicidadeVioladaException(Restricao)` (Java puro, em `application.port.out`). Constraint desconhecida → relança a original |
+| D31 | A unique de `idempotency_key` não tinha nome explícito | V5 renomeia para `uk_operacao_idempotency_key`, `uk_operacao_protocolo` e `uk_carteira_parcela` (sem editar a V2, por causa do checksum do Flyway) |
+| D32 | Dois testes da Fase 2 esperavam a `DataIntegrityViolationException` crua | Passam a exigir `UnicidadeVioladaException` com a restrição específica (mais rígidos) |
+| D33 | Ordem das validações do `POST /operacoes` | header → corpo (400) → parcelas vazias/duplicadas (422) → replay/reuso da chave (antes da Central) → autorização local (403) → agenda na Central (503/504/502) → reservada localmente (409) → inelegível ou fora da agenda (422) → insert |
+| D34 | `Idempotency-Key` presente mas que não é UUID | 400 `IDEMPOTENCY_KEY_OBRIGATORIA` |
+| D35 | A Central não devolve `convenioNome` na agenda | Junta com `GET /convenios` (cache de 10 min); se essa chamada falhar, propaga o erro da Central |
+| D36 | Convênio inexistente no opt-in (o 404 da Central viraria 502) | Valida antes contra a lista em cache → 400 `VALIDACAO` em `convenioId` |
+| D37 | `termoVersao` / `aceitoEm` | `app.termo-versao` (v1); `aceitoEm` pelo `Clock` do backend; `canal = WEB` |
+| D38 | Ordenação e paginação do `GET /operacoes` | Ordenação fixa `criadaEm desc, id desc`; `size` padrão 20, máximo 100; `page >= 0`; violação ou `status` desconhecido → 400 `VALIDACAO` |
+| D39 | `X-Correlation-Id` recebido | Aceito se casar com `[A-Za-z0-9-]{1,64}`; senão, gera UUID (evita log injection) |
+| D40 | Rota inexistente / método não suportado | ProblemDetail padrão do Spring + `correlationId`, sem `code` |
+| D41 | Origens do CORS | `app.cors.allowed-origins` (5173 e 3000); expõe `X-Correlation-Id`, `Location`, `Idempotent-Replayed` |
+| D42 | Conflito: a 06 §4 manda o `GlobalExceptionHandler` (adapter web) traduzir as `CentralIntegracaoException`, que moram em `application.port.out.central` (D23), mas a regra de ArchUnit proibia o web de depender de qualquer coisa em `port.out` | **Exceção estreita** (decisão do humano): a regra continua proibindo `adapter.in.web → adapter.out / application.port.out`, exceto as classes atribuíveis a `CentralIntegracaoException`. Novas fixtures provam que a regra ainda pega um port de saída e aceita só as falhas da Central. Spec 02 atualizada |
+
 ### 2026-12-03 — Repositório fora do iCloud
 - **Origem:** risco levantado pela IA na Fase 3; decidido e executado pelo humano no Checkpoint 3.
 - **Contexto:** em `~/Documents` (sincronizado pelo iCloud) apareceram cópias `* 2` dentro de `target/` (239 arquivos,

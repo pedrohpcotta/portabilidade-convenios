@@ -119,7 +119,9 @@ Só em `EXPIRADA` → 202. Outro status → 409 `ACAO_NAO_PERMITIDA`.
   "errors": [ { "field": "contaRecebimento.agencia", "message": "deve ter 4 dígitos" } ]
 }
 ```
-`errors` só aparece em `VALIDACAO`.
+`errors` só aparece em `VALIDACAO` e nunca traz o valor rejeitado (pode ser dado bancário).
+Erros do próprio Spring MVC que não são da API (rota inexistente, método HTTP não suportado) mantêm o ProblemDetail
+padrão do Spring, acrescido de `correlationId`, sem `code` (D40).
 
 ### Catálogo de códigos (enum `ErrorCode`)
 | code | HTTP |

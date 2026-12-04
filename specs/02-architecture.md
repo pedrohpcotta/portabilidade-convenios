@@ -66,7 +66,9 @@ br.com.portabilidade
 - `domain` não depende de nada fora de `java.*`.
 - `application` depende só de `domain`, dos próprios `port`s e de `org.springframework.transaction`/`stereotype` (permitido para `@Transactional`/`@Service`).
 - `adapter.*` dependem de `application.port` e `domain`; nunca entre si (`adapter.in` ↛ `adapter.out`).
-- Controllers não acessam repositories diretamente.
+- Controllers não acessam repositories diretamente: `adapter.in.web` não depende de `adapter.out` nem de
+  `application.port.out`, com uma única exceção, a hierarquia `CentralIntegracaoException`, que o `GlobalExceptionHandler`
+  traduz para ProblemDetail (06 §4, D42).
 - Eventos de aplicação: o use case nunca usa `ApplicationEventPublisher` diretamente (exigiria `org.springframework.context`
   em `application`). Ele chama `NotificadorOperacaoPort`; o adapter `out/notificacao` publica o evento Spring. O payload
   (`OperacaoSolicitada`, record Java puro) fica em `application.port.out`, para que o listener em `adapter.in.scheduler`

@@ -1,10 +1,15 @@
 package br.com.portabilidade.arquitetura;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -57,10 +62,17 @@ class ArchitectureTest {
                 .allowEmptyShould(true);
     }
 
+    /**
+     * Única exceção (D42): as falhas tipadas da Central ({@code CentralIntegracaoException} e subclasses), que o
+     * GlobalExceptionHandler traduz para ProblemDetail (06 §4). Ports, records e repositórios continuam proibidos.
+     */
     static ArchRule controllersNaoAcessamRepositorios(String raiz) {
+        DescribedPredicate<JavaClass> portOuAdapterDeSaida = resideInAnyPackage(raiz + ".adapter.out..",
+                raiz + ".application.port.out..")
+                .and(not(assignableTo(raiz + ".application.port.out.central.CentralIntegracaoException")));
         return noClasses().that().resideInAPackage(raiz + ".adapter.in.web..")
-                .should().dependOnClassesThat().resideInAnyPackage(raiz + ".adapter.out..",
-                        raiz + ".application.port.out..")
+                .should().dependOnClassesThat(portOuAdapterDeSaida.as("residem em adapter.out ou application.port.out "
+                        + "(exceto as falhas da Central)"))
                 .orShould().dependOnClassesThat().areAssignableTo("org.springframework.data.repository.Repository")
                 .because("controllers falam com use cases (port.in), nunca com repositórios (02)")
                 .allowEmptyShould(true);
@@ -99,6 +111,16 @@ class ArchitectureTest {
 
         assertThat(resultado.getFailureReport().getDetails())
                 .anyMatch(d -> d.contains("EntidadeVazada") && d.contains("jakarta.persistence.Entity"));
+    }
+
+    @Test
+    void regraDosControllersPegaPortDeSaidaMasAceitaAsFalhasDaCentral() {
+        EvaluationResult resultado = controllersNaoAcessamRepositorios(FIXTURE).evaluate(FIXTURES);
+
+        assertThat(resultado.getFailureReport().getDetails())
+                .anyMatch(d -> d.contains("ControllerComPortDeSaida") && d.contains("PortDeSaidaFixture"))
+                .anyMatch(d -> d.contains("ControllerComRepositorio") && d.contains("RepositorioFixture"))
+                .noneMatch(d -> d.contains("HandlerComExcecaoDaCentral"));
     }
 
     @Test
