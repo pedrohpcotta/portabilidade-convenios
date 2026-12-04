@@ -1,7 +1,10 @@
-# Central de Convênios simulada. Chaves HMAC e SimulacaoProperties entram na Fase 1.
+# Central de Convênios simulada (04-central-contract.md). Segredos via variáveis de ambiente;
+# defaults de desenvolvimento só no perfil `local`, que é o perfil padrão (CLAUDE.md §6).
 spring:
   application:
     name: central-mock
+  profiles:
+    default: local
 
 server:
   port: 8081
@@ -11,3 +14,10 @@ management:
     web:
       exposure:
         include: health,info
+
+central:
+  zone: America/Sao_Paulo
+  hmac:
+    key-id: ${CENTRAL_KEY_ID}
+    secret: ${CENTRAL_HMAC_SECRET}
+    clock-skew-tolerance: 300s

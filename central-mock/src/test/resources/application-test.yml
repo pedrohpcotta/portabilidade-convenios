@@ -1,0 +1,5 @@
+# Perfil de teste do central-mock (08-testing.md).
+central:
+  hmac:
+    key-id: plataforma-portabilidade
+    secret: test-secret

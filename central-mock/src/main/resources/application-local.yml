@@ -1,0 +1,4 @@
+central:
+  hmac:
+    key-id: ${CENTRAL_KEY_ID:plataforma-portabilidade}
+    secret: ${CENTRAL_HMAC_SECRET:local-dev-secret-change-me}
