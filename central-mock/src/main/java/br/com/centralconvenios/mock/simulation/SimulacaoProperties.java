@@ -1,5 +1,6 @@
 package br.com.centralconvenios.mock.simulation;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -27,11 +28,13 @@ public record SimulacaoProperties(
         @PositiveOrZero long latenciaMaxMs,
         @NotNull Duration duracaoTimeout) {
 
+    @JsonIgnore
     @AssertTrue(message = "latenciaMinMs deve ser menor ou igual a latenciaMaxMs")
     public boolean isLatenciaCoerente() {
         return latenciaMinMs <= latenciaMaxMs;
     }
 
+    @JsonIgnore
     @AssertTrue(message = "a soma das taxas de falha não pode passar de 1.0")
     public boolean isSomaDasFalhasValida() {
         BigDecimal soma = BigDecimal.valueOf(taxaIndisponibilidade)
