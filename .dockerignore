@@ -1,0 +1,11 @@
+# Contexto das imagens Java (raiz): só mvnw, .mvn, pom.xml, backend/ e central-mock/.
+.git
+.github
+.env
+.env.*
+**/target
+frontend
+docs
+specs
+scripts
+*.md

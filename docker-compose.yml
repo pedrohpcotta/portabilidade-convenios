@@ -1,5 +1,11 @@
-# Fase 0: só o Postgres. central-mock, backend e frontend entram na Fase 8 (T8.1).
+# Stack completa: docker compose up --build
+# Portas e segredo HMAC vêm do .env (copie de .env.example); sem .env, valem os padrões abaixo.
 name: portabilidade
+
+x-hmac: &hmac
+  # D70: a mesma chave e o mesmo segredo no backend e no mock.
+  CENTRAL_KEY_ID: ${CENTRAL_KEY_ID:-plataforma-portabilidade}
+  CENTRAL_HMAC_SECRET: ${CENTRAL_HMAC_SECRET:-local-dev-secret-change-me}
 
 services:
   postgres:
@@ -14,6 +20,67 @@ services:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  central-mock:
+    build:
+      context: .
+      dockerfile: central-mock/Dockerfile
+    environment:
+      <<: *hmac
+      SPRING_PROFILES_ACTIVE: docker   # D70: nenhum default do perfil local
+    ports:
+      - "${CENTRAL_MOCK_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      <<: *hmac
+      SPRING_PROFILES_ACTIVE: docker
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432          # porta interna da rede do compose, não a publicada
+      POSTGRES_DB: ${POSTGRES_DB:-portabilidade}
+      POSTGRES_USER: ${POSTGRES_USER:-portabilidade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portabilidade}
+      CENTRAL_BASE_URL: http://central-mock:8081
+      # D71: o navegador chama o backend a partir do frontend publicado.
+      CORS_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-3000},http://localhost:5173
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      central-mock:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      retries: 10
+
+  frontend:
+    build:
+      context: frontend
+      args:
+        VITE_API_URL: http://localhost:${BACKEND_PORT:-8080}/api/v1
+    ports:
+      - "${FRONTEND_PORT:-3000}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
       interval: 5s
       timeout: 3s
       retries: 10
