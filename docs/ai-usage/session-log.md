@@ -139,3 +139,57 @@ com `CENTRAL_HMAC_SECRET=errado`, o script aborta na primeira resposta.
   só via `gh auth login`, nunca token no chat. A regra foi adicionada ao CLAUDE.md §6.
 
 **Pendências para a próxima fase:** Fase 2 (backend: domínio e persistência), começando em plan mode.
+
+### Fase 2 — Backend: domínio e persistência · 2026-12-03
+**Tasks concluídas:** ajuste da I3 (pedido no Checkpoint 1) + plano (plan mode, aprovado com D15–D21) + commit de docs +
+T2.1 a T2.6.
+**Testes:** backend 209 (eram 1), central-mock 116, todos verdes. `./mvnw -B -ntp verify` na raiz: BUILD SUCCESS.
+**CI:** verde no push da fase, https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47238334548
+
+**Testes primeiro (domínio e persistência, pedido do humano):**
+| Task | Ponto | Vermelho mostrado |
+|---|---|---|
+| T2.1 | U-01 (49 pares contra a cópia literal da tabela da 03), U-02 (cada evento + 54 combinações inválidas status × ação com estado intacto), U-03, conta | 89 de 90 falhando contra esqueletos. O verde era a contagem dos 49 pares |
+| T2.2 | U-04, U-05 (vetor do `shasum`), U-08 (prioridade e "hoje" em SP) | 20 de 21. O verde era a ordem do enum |
+| T2.3 | Flyway V1–V4 (versões, tabelas, trigger, índice parcial) | 5/5 |
+| T2.4 | Ida e volta domínio↔JPA, lock otimista, `uk_parcela_ativa`, trilha em jsonb, autorização e carteira | 9/9 |
+| T2.5 | `SKIP LOCKED` com duas transações reais em threads, coordenadas por `CountDownLatch` | 5/5 |
+| T2.6 | A-01, I-22, I-23 base | Sem vermelho genuíno possível: o trigger (T2.3) e os pacotes já existiam. A eficácia foi provada por **mutação** |
+
+**Mutações conferidas (o teste tem que quebrar):**
+- sem `skip locked` na query → os 3 testes concorrentes falham por bloqueio;
+- `@Embeddable` plantado em `domain` → o A-01 acusa;
+- V3 sem o trigger → os 2 testes do I-22 falham.
+
+Além disso, cada regra do ArchUnit roda contra fixtures que violam de propósito e **tem** que acusá-las.
+
+**Decisões tomadas durante a fase:** D15–D21 (`decisions-log.md`), aprovadas com o plano. Na implementação:
+- `ContaRecebimento` subiu da T2.2 para a T2.1, porque o evento `OPERACAO_SOLICITADA` precisa da conta mascarada;
+- `DadosOperacao` (record do estado completo) serve tanto à reconstituição pelo mapper quanto ao snapshot de "estado
+  intacto" nos testes;
+- a origem de cada evento ficou no próprio `TipoEvento`;
+- o `detalhe` do evento volta do banco em tipos JSON (Instant como texto ISO-8601, decimais `BigDecimal`), e o jsonb
+  não preserva a ordem das chaves. Isso está documentado no port.
+
+**Problemas/erros da IA e correções:**
+- As fixtures do ArchUnit foram criadas dentro de `br.com.portabilidade`. O entity scan pegou a `@Entity` de propósito
+  e o `ddl-auto=validate` derrubou o contexto. Foram movidas para o pacote `arquiteturafixture`, fora da raiz.
+  Na mudança, um `git mv -k` em arquivos não versionados não moveu nada, sem dar erro. A IA percebeu pelo `rmdir`
+  que falhou e moveu os arquivos de fato.
+- `assertThat(tx.execute(...))` não compilava (sobrecarga ambígua com o genérico do `TransactionTemplate`). Trocado por
+  variáveis locais tipadas.
+- A primeira versão do helper do `SkipLockedTest` esperava 10 s quando a T1 falhava antes de travar. Agora propaga a
+  falha da T1 na hora.
+- Ao acompanhar o CI, um filtro `-c` com SHA montado errado não achou o run. Localizado pela API.
+- O endpoint de jobs do GitHub devolveu 502 intermitente; a conclusão do run (success) foi lida pela API do run.
+
+**Revisão independente:** os achados não foram colados no Checkpoint 1 (o placeholder veio vazio). Nesta fase também
+não houve revisão independente.
+
+**Dívida (severidade baixa):**
+- Os ports têm só os métodos usados até agora. Consultas de parcelas reservadas e listagens do painel entram nas Fases 3–4.
+- Uma violação de `uk_parcela_ativa` sai do adapter como `DataIntegrityViolationException`; a tradução para 409
+  `PARCELA_EM_OUTRA_OPERACAO` fica na Fase 4.
+
+**Feedback do humano no checkpoint:** _(pendente)_
+**Pendências para a próxima fase:** Fase 3 (conforme `specs/tasks.md`).
