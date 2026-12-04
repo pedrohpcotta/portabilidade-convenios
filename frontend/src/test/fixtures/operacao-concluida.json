@@ -1,0 +1,86 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:21:59.414345Z",
+  "beneficiarioId": "LENTO60843526732",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:20:38.167619Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-12754ea0-b7b7-3b48-ba10-3611bf7c6b3f"
+        ],
+        "valorTotal": 776.62
+      },
+      "id": 270,
+      "ocorridoEm": "2026-12-04T17:20:38.167619Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "httpStatus": 202,
+        "protocolo": "PROT-a414057d-a098-4411-96ca-e5140372dc7b",
+        "replay": false
+      },
+      "id": 271,
+      "ocorridoEm": "2026-12-04T17:20:38.177994Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "PENDENTE",
+      "tipo": "ENVIO_ACEITO"
+    },
+    {
+      "detalhe": {
+        "httpStatus": 200,
+        "protocolo": "PROT-a414057d-a098-4411-96ca-e5140372dc7b"
+      },
+      "id": 276,
+      "ocorridoEm": "2026-12-04T17:21:59.414345Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "PENDENTE",
+      "statusNovo": "CONFIRMADA",
+      "tipo": "OPERACAO_CONFIRMADA"
+    },
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-12754ea0-b7b7-3b48-ba10-3611bf7c6b3f"
+        ]
+      },
+      "id": 277,
+      "ocorridoEm": "2026-12-04T17:21:59.414345Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "CONFIRMADA",
+      "statusNovo": "CONCLUIDA",
+      "tipo": "CONTA_RECEBIMENTO_ATUALIZADA"
+    }
+  ],
+  "id": "03c66036-a99e-480f-b82f-38cff6f271f9",
+  "motivoRejeicao": null,
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-01-05",
+      "parcelaId": "PAR-12754ea0-b7b7-3b48-ba10-3611bf7c6b3f",
+      "valor": 776.62
+    }
+  ],
+  "protocolo": "PROT-a414057d-a098-4411-96ca-e5140372dc7b",
+  "proximaTentativaEm": null,
+  "status": "CONCLUIDA",
+  "statusExibicao": "CONFIRMADA",
+  "tentativasConsulta": 6,
+  "tentativasEnvio": 0,
+  "terminal": true,
+  "valorTotal": 776.62
+}

@@ -1,0 +1,9 @@
+{
+  "code": "OPERACAO_NAO_ENCONTRADA",
+  "correlationId": "b2416902-2979-4304-8723-64649852db98",
+  "detail": "Operação 660e6a3b-0932-48b4-83b1-906df69b6b4f não encontrada.",
+  "instance": "/api/v1/operacoes/660e6a3b-0932-48b4-83b1-906df69b6b4f",
+  "status": 404,
+  "title": "Operação não encontrada",
+  "type": "https://portabilidade.local/erros/operacao-nao-encontrada"
+}

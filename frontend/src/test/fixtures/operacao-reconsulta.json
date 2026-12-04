@@ -1,0 +1,81 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:23:29.853652Z",
+  "beneficiarioId": "LENTO60931673776",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:23:11.770020Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-3499071d-977a-3a24-98b8-de11dbcc3827"
+        ],
+        "valorTotal": 238.10
+      },
+      "id": 302,
+      "ocorridoEm": "2026-12-04T17:23:11.770020Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "httpStatus": 202,
+        "protocolo": "PROT-41e3f5f6-9329-4aec-91a3-d2f685bf6f13",
+        "replay": false
+      },
+      "id": 303,
+      "ocorridoEm": "2026-12-04T17:23:11.810292Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "PENDENTE",
+      "tipo": "ENVIO_ACEITO"
+    },
+    {
+      "detalhe": {
+        "prazo": "2026-12-04T17:23:26.810292Z",
+        "tentativas": 4
+      },
+      "id": 304,
+      "ocorridoEm": "2026-12-04T17:23:29.718473Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "PENDENTE",
+      "statusNovo": "EXPIRADA",
+      "tipo": "OPERACAO_EXPIRADA"
+    },
+    {
+      "detalhe": {},
+      "id": 305,
+      "ocorridoEm": "2026-12-04T17:23:29.853652Z",
+      "origem": "USUARIO",
+      "statusAnterior": "EXPIRADA",
+      "statusNovo": "PENDENTE",
+      "tipo": "RECONSULTA_SOLICITADA"
+    }
+  ],
+  "id": "9cf4989a-e877-4184-9a89-50b434127fa8",
+  "motivoRejeicao": null,
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-01-05",
+      "parcelaId": "PAR-3499071d-977a-3a24-98b8-de11dbcc3827",
+      "valor": 238.10
+    }
+  ],
+  "protocolo": "PROT-41e3f5f6-9329-4aec-91a3-d2f685bf6f13",
+  "proximaTentativaEm": "2026-12-04T17:23:29.853652Z",
+  "status": "PENDENTE",
+  "statusExibicao": "PENDENTE",
+  "tentativasConsulta": 0,
+  "tentativasEnvio": 0,
+  "terminal": false,
+  "valorTotal": 238.10
+}

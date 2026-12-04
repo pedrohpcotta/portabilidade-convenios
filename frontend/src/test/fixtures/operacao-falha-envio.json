@@ -1,0 +1,150 @@
+{
+  "acoesDisponiveis": [
+    "REENVIAR"
+  ],
+  "atualizadaEm": "2026-12-04T17:22:44.639435Z",
+  "beneficiarioId": "INDISP60154209968",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:22:20.044478Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-4f03d53a-da99-312e-aede-da6a1670820a"
+        ],
+        "valorTotal": 707.20
+      },
+      "id": 288,
+      "ocorridoEm": "2026-12-04T17:22:20.044478Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:22:20.673193Z",
+        "tentativa": 1
+      },
+      "id": 289,
+      "ocorridoEm": "2026-12-04T17:22:20.051193Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:22:23.318026Z",
+        "tentativa": 2
+      },
+      "id": 290,
+      "ocorridoEm": "2026-12-04T17:22:21.356026Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:22:27.300319Z",
+        "tentativa": 3
+      },
+      "id": 291,
+      "ocorridoEm": "2026-12-04T17:22:23.406319Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:22:31.405074Z",
+        "tentativa": 4
+      },
+      "id": 292,
+      "ocorridoEm": "2026-12-04T17:22:27.456074Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:22:44.332504Z",
+        "tentativa": 5
+      },
+      "id": 293,
+      "ocorridoEm": "2026-12-04T17:22:31.505504Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "motivo": "TENTATIVAS_ESGOTADAS",
+        "ultimoErro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        }
+      },
+      "id": 294,
+      "ocorridoEm": "2026-12-04T17:22:44.639435Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "FALHA_ENVIO",
+      "tipo": "ENVIO_FALHOU_DEFINITIVO"
+    }
+  ],
+  "id": "565f9193-3cb0-414c-89db-53e8c3ba5be4",
+  "motivoRejeicao": null,
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-01-05",
+      "parcelaId": "PAR-4f03d53a-da99-312e-aede-da6a1670820a",
+      "valor": 707.20
+    }
+  ],
+  "protocolo": null,
+  "proximaTentativaEm": null,
+  "status": "FALHA_ENVIO",
+  "statusExibicao": "FALHA",
+  "tentativasConsulta": 0,
+  "tentativasEnvio": 6,
+  "terminal": true,
+  "valorTotal": 707.20
+}

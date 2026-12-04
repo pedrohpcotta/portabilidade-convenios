@@ -1,0 +1,12 @@
+{
+  "code": "PARCELA_EM_OUTRA_OPERACAO",
+  "correlationId": "15c21b78-6c42-48e2-a13c-43d8f026ab78",
+  "detail": "Parcela(s) já em outra operação ativa: PAR-b0baa6fd-9a1d-3a43-9041-4a4d46058328.",
+  "instance": "/api/v1/operacoes",
+  "parcelas": [
+    "PAR-b0baa6fd-9a1d-3a43-9041-4a4d46058328"
+  ],
+  "status": 409,
+  "title": "Parcela em outra operação",
+  "type": "https://portabilidade.local/erros/parcela-em-outra-operacao"
+}

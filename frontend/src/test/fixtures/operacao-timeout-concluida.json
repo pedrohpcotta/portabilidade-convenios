@@ -1,0 +1,103 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:22:19.701528Z",
+  "beneficiarioId": "TIMEOUT60158012217",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:22:10.414794Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-eefeefd2-126d-3cdd-9a8a-5f143f102746"
+        ],
+        "valorTotal": 848.84
+      },
+      "id": 283,
+      "ocorridoEm": "2026-12-04T17:22:10.414794Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": null,
+          "mensagem": "Timeout na chamada à Central: Request cancelled",
+          "tipo": "CENTRAL_TIMEOUT"
+        },
+        "proximaTentativaEm": "2026-12-04T17:22:14.395796Z",
+        "tentativa": 1
+      },
+      "id": 284,
+      "ocorridoEm": "2026-12-04T17:22:13.427796Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "httpStatus": 202,
+        "protocolo": "PROT-8f2769a7-52f4-4be5-a40b-ddf6dd232da2",
+        "replay": true
+      },
+      "id": 285,
+      "ocorridoEm": "2026-12-04T17:22:15.281067Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "PENDENTE",
+      "tipo": "ENVIO_ACEITO"
+    },
+    {
+      "detalhe": {
+        "httpStatus": 200,
+        "protocolo": "PROT-8f2769a7-52f4-4be5-a40b-ddf6dd232da2"
+      },
+      "id": 286,
+      "ocorridoEm": "2026-12-04T17:22:19.701528Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "PENDENTE",
+      "statusNovo": "CONFIRMADA",
+      "tipo": "OPERACAO_CONFIRMADA"
+    },
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-eefeefd2-126d-3cdd-9a8a-5f143f102746"
+        ]
+      },
+      "id": 287,
+      "ocorridoEm": "2026-12-04T17:22:19.701528Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "CONFIRMADA",
+      "statusNovo": "CONCLUIDA",
+      "tipo": "CONTA_RECEBIMENTO_ATUALIZADA"
+    }
+  ],
+  "id": "2d7ee11e-2f51-40e2-b25f-d5d88b1acdfa",
+  "motivoRejeicao": null,
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-01-05",
+      "parcelaId": "PAR-eefeefd2-126d-3cdd-9a8a-5f143f102746",
+      "valor": 848.84
+    }
+  ],
+  "protocolo": "PROT-8f2769a7-52f4-4be5-a40b-ddf6dd232da2",
+  "proximaTentativaEm": null,
+  "status": "CONCLUIDA",
+  "statusExibicao": "CONFIRMADA",
+  "tentativasConsulta": 1,
+  "tentativasEnvio": 1,
+  "terminal": true,
+  "valorTotal": 848.84
+}

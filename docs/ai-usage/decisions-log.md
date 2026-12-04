@@ -105,6 +105,25 @@ exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Tes
 | D55 | Erro de rede no cliente | `REDE_INDISPONIVEL` (status 0) existe só no frontend: `ApiErrorCode = ErrorCode \| 'REDE_INDISPONIVEL'` |
 | D56 | Fixtures do MSW | Capturadas do backend real por `frontend/scripts/capturar-fixtures.sh` e versionadas em `src/test/fixtures/`; os handlers só leem essas fixtures |
 
+### 2026-12-04 — Revisão da Fase 7 (frontend: operação, acompanhamento, auditoria e carteira)
+- **Origem:** o humano pediu no Checkpoint 6: chave em `useRef` regenerada só quando a seleção ou a conta mudam (com
+  teste nos dois sentidos), F-02/F-03/F-07, toast de replay, polling até `terminal`, stepper distinguindo rejeição no
+  envio e na consulta, contagem regressiva, ações com a trilha revalidada, timeline com tradução de todo `TipoEvento`,
+  auditoria e carteira, code splitting por rota e o roteiro de demo executado. As lacunas abaixo foram levantadas pela IA
+  no plano da Fase 7 e aprovadas junto com ele.
+
+| # | Lacuna | Decisão |
+|---|---|---|
+| D57 | Quando regenerar a `Idempotency-Key` | `useRef<{impressao, chave}>`; impressão = parcelas ordenadas + banco + agência + conta. No submit: igual → mesma chave; diferente → UUID novo |
+| D58 | Retry da criação | Até 2 retries só para rede/5xx, com a chave como variável da mutation (retries e duplo clique reusam); botão desabilitado com spinner; erro tratado na tela |
+| D59 | "Último erro" de `FALHA_ENVIO` | Lido da trilha (`ultimoErro` de `ENVIO_FALHOU_DEFINITIVO` ou `erro` do último `ENVIO_TENTATIVA_FALHOU`), traduzido por `MENSAGENS_ERRO_INTEGRACAO` com fallback para a `mensagem` |
+| D60 | Stepper | 4 passos; estado por `status` + `fase` do último `OPERACAO_REJEITADA` (ENVIO → passo 2 vermelho; CONSULTA → passo 3 vermelho); `FALHA_ENVIO` passo 2 laranja; `EXPIRADA` passo 3 laranja |
+| D61 | Contagem regressiva | Hook com tick de 1 s a partir de `proximaTentativaEm`; "a qualquer momento" abaixo de 1 s; some em terminal |
+| D62 | Depois de Reenviar/Consultar | `setQueryData` com o 202 e `invalidateQueries` do detalhe (trilha com o evento novo); polling recomeça porque `terminal` volta a false; lista da auditoria invalidada |
+| D63 | Estado da auditoria | Filtros e página na URL; status em `fieldset` de checkboxes; polling 5 s com `keepPreviousData` |
+| D64 | Fixtures das telas novas | Capturadas do backend real pelo `capturar-fixtures.sh`; a `EXPIRADA` com o backend em `APP_CONSULTA_PRAZO_MAXIMO=15s` e o prefixo `LENTO` |
+| D65 | Code splitting | `React.lazy` por página com `Suspense` no `Layout`; critério: build sem o aviso de chunk > 500 kB |
+
 ### 2026-12-04 — `overrides` do openapi-typescript para o TypeScript 6
 - **Origem:** levantado pela IA na Fase 6 (D52); o humano pediu o registro no Checkpoint 6.
 - **Contexto:** o projeto fixa o TypeScript em ~6.0 (decisão da T0.4). O `openapi-typescript` 7.13 (última versão) declara

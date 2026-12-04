@@ -1,0 +1,73 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:22:09.584455Z",
+  "beneficiarioId": "REJ60491230208",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:21:59.635183Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-14c89203-d6bb-3609-87c6-de13f7497442"
+        ],
+        "valorTotal": 541.27
+      },
+      "id": 278,
+      "ocorridoEm": "2026-12-04T17:21:59.635183Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "httpStatus": 202,
+        "protocolo": "PROT-1256c5e5-8486-4ebf-b094-49e8287719ce",
+        "replay": false
+      },
+      "id": 279,
+      "ocorridoEm": "2026-12-04T17:21:59.642578Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "PENDENTE",
+      "tipo": "ENVIO_ACEITO"
+    },
+    {
+      "detalhe": {
+        "fase": "CONSULTA",
+        "httpStatus": 200,
+        "motivoRejeicao": "MARGEM_CONSIGNAVEL_INSUFICIENTE"
+      },
+      "id": 280,
+      "ocorridoEm": "2026-12-04T17:22:09.584455Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "PENDENTE",
+      "statusNovo": "REJEITADA",
+      "tipo": "OPERACAO_REJEITADA"
+    }
+  ],
+  "id": "e37739af-7368-49bb-9a1a-fab2743b5c1b",
+  "motivoRejeicao": "MARGEM_CONSIGNAVEL_INSUFICIENTE",
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-01-05",
+      "parcelaId": "PAR-14c89203-d6bb-3609-87c6-de13f7497442",
+      "valor": 541.27
+    }
+  ],
+  "protocolo": "PROT-1256c5e5-8486-4ebf-b094-49e8287719ce",
+  "proximaTentativaEm": null,
+  "status": "REJEITADA",
+  "statusExibicao": "REJEITADA",
+  "tentativasConsulta": 2,
+  "tentativasEnvio": 0,
+  "terminal": true,
+  "valorTotal": 541.27
+}

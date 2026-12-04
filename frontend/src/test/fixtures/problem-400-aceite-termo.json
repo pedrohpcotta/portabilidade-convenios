@@ -1,6 +1,6 @@
 {
   "code": "ACEITE_TERMO_OBRIGATORIO",
-  "correlationId": "34cd4ee4-1f1c-475e-a268-5baa8b9bb884",
+  "correlationId": "e75f4e0a-1ee6-4665-92fc-2303c11f2908",
   "detail": "É preciso aceitar o termo de consentimento para registrar a autorização.",
   "instance": "/api/v1/autorizacoes",
   "status": 400,

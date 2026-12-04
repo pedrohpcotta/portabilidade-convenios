@@ -1,0 +1,9 @@
+{
+  "code": "IDEMPOTENCY_KEY_REUTILIZADA",
+  "correlationId": "ef3e6555-afd1-457f-9604-dc12160a9c6e",
+  "detail": "A Idempotency-Key 3252eb89-8e52-4acc-afe6-e64e75831d7d já foi usada com outro conteúdo. Gere uma nova chave.",
+  "instance": "/api/v1/operacoes",
+  "status": 422,
+  "title": "Idempotency-Key reutilizada",
+  "type": "https://portabilidade.local/erros/idempotency-key-reutilizada"
+}

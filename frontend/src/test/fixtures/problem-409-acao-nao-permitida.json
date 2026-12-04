@@ -1,0 +1,9 @@
+{
+  "code": "ACAO_NAO_PERMITIDA",
+  "correlationId": "89cae4b0-e889-4098-bb65-3229bb989481",
+  "detail": "A ação não é permitida no status atual da operação (FALHA_ENVIO).",
+  "instance": "/api/v1/operacoes/565f9193-3cb0-414c-89db-53e8c3ba5be4/reconsulta",
+  "status": 409,
+  "title": "Ação não permitida",
+  "type": "https://portabilidade.local/erros/acao-nao-permitida"
+}

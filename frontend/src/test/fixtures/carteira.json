@@ -1,0 +1,15 @@
+[
+  {
+    "contaRecebimento": {
+      "agencia": "1234",
+      "banco": "341",
+      "contaMascarada": "*****-0"
+    },
+    "convenioId": "CONV-001",
+    "dataDesconto": "2027-01-05",
+    "incluidaEm": "2026-12-04T17:21:59.414345Z",
+    "operacaoId": "03c66036-a99e-480f-b82f-38cff6f271f9",
+    "parcelaId": "PAR-12754ea0-b7b7-3b48-ba10-3611bf7c6b3f",
+    "valor": 776.62
+  }
+]

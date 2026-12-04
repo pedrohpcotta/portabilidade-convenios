@@ -1,0 +1,47 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:20:37.999166Z",
+  "beneficiarioId": "60577488162",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:20:37.999166Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-b0baa6fd-9a1d-3a43-9041-4a4d46058328"
+        ],
+        "valorTotal": 365.74
+      },
+      "id": 267,
+      "ocorridoEm": "2026-12-04T17:20:37.999166Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    }
+  ],
+  "id": "72e3f08b-5b1d-4550-b000-fd9b409fd5f3",
+  "motivoRejeicao": null,
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-02-05",
+      "parcelaId": "PAR-b0baa6fd-9a1d-3a43-9041-4a4d46058328",
+      "valor": 365.74
+    }
+  ],
+  "protocolo": null,
+  "proximaTentativaEm": "2026-12-04T17:20:37.999166Z",
+  "status": "SOLICITADA",
+  "statusExibicao": "PENDENTE",
+  "tentativasConsulta": 0,
+  "tentativasEnvio": 0,
+  "terminal": false,
+  "valorTotal": 365.74
+}

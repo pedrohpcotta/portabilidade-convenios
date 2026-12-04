@@ -1,0 +1,60 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:22:10.334155Z",
+  "beneficiarioId": "RECUSA60144110009",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:22:10.317509Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-3b8926de-2616-3499-b8e0-8895fad286a6"
+        ],
+        "valorTotal": 352.59
+      },
+      "id": 281,
+      "ocorridoEm": "2026-12-04T17:22:10.317509Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "fase": "ENVIO",
+        "httpStatus": 422,
+        "motivoRejeicao": "PARCELA_INDISPONIVEL"
+      },
+      "id": 282,
+      "ocorridoEm": "2026-12-04T17:22:10.334155Z",
+      "origem": "CENTRAL",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "REJEITADA",
+      "tipo": "OPERACAO_REJEITADA"
+    }
+  ],
+  "id": "03458f98-7c6d-4841-aabc-8348fc9595e8",
+  "motivoRejeicao": "PARCELA_INDISPONIVEL",
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-01-05",
+      "parcelaId": "PAR-3b8926de-2616-3499-b8e0-8895fad286a6",
+      "valor": 352.59
+    }
+  ],
+  "protocolo": null,
+  "proximaTentativaEm": null,
+  "status": "REJEITADA",
+  "statusExibicao": "REJEITADA",
+  "tentativasConsulta": 0,
+  "tentativasEnvio": 0,
+  "terminal": true,
+  "valorTotal": 352.59
+}

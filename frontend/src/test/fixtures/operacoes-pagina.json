@@ -1,0 +1,63 @@
+{
+  "content": [
+    {
+      "atualizadaEm": "2026-12-04T17:22:45.458390Z",
+      "beneficiarioId": "INDISP60154209968",
+      "criadaEm": "2026-12-04T17:22:20.044478Z",
+      "id": "565f9193-3cb0-414c-89db-53e8c3ba5be4",
+      "protocolo": null,
+      "quantidadeParcelas": 1,
+      "status": "SOLICITADA",
+      "statusExibicao": "PENDENTE",
+      "valorTotal": 707.20
+    },
+    {
+      "atualizadaEm": "2026-12-04T17:22:19.701528Z",
+      "beneficiarioId": "TIMEOUT60158012217",
+      "criadaEm": "2026-12-04T17:22:10.414794Z",
+      "id": "2d7ee11e-2f51-40e2-b25f-d5d88b1acdfa",
+      "protocolo": "PROT-8f2769a7-52f4-4be5-a40b-ddf6dd232da2",
+      "quantidadeParcelas": 1,
+      "status": "CONCLUIDA",
+      "statusExibicao": "CONFIRMADA",
+      "valorTotal": 848.84
+    },
+    {
+      "atualizadaEm": "2026-12-04T17:22:10.334155Z",
+      "beneficiarioId": "RECUSA60144110009",
+      "criadaEm": "2026-12-04T17:22:10.317509Z",
+      "id": "03458f98-7c6d-4841-aabc-8348fc9595e8",
+      "protocolo": null,
+      "quantidadeParcelas": 1,
+      "status": "REJEITADA",
+      "statusExibicao": "REJEITADA",
+      "valorTotal": 352.59
+    },
+    {
+      "atualizadaEm": "2026-12-04T17:22:09.584455Z",
+      "beneficiarioId": "REJ60491230208",
+      "criadaEm": "2026-12-04T17:21:59.635183Z",
+      "id": "e37739af-7368-49bb-9a1a-fab2743b5c1b",
+      "protocolo": "PROT-1256c5e5-8486-4ebf-b094-49e8287719ce",
+      "quantidadeParcelas": 1,
+      "status": "REJEITADA",
+      "statusExibicao": "REJEITADA",
+      "valorTotal": 541.27
+    },
+    {
+      "atualizadaEm": "2026-12-04T17:21:59.414345Z",
+      "beneficiarioId": "LENTO60843526732",
+      "criadaEm": "2026-12-04T17:20:38.167619Z",
+      "id": "03c66036-a99e-480f-b82f-38cff6f271f9",
+      "protocolo": "PROT-a414057d-a098-4411-96ca-e5140372dc7b",
+      "quantidadeParcelas": 1,
+      "status": "CONCLUIDA",
+      "statusExibicao": "CONFIRMADA",
+      "valorTotal": 776.62
+    }
+  ],
+  "page": 0,
+  "size": 5,
+  "totalElements": 58,
+  "totalPages": 12
+}
