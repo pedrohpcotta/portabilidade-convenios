@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import br.com.portabilidade.adapter.out.central.AssinaturaResponseTransformer.Modo;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
-import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.junit.Stubbing;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.time.Clock;
@@ -31,9 +31,10 @@ public final class CentralStub {
     public static final String ENVIO = "/operacoes-portabilidade";
     public static final int DELAY_MAIOR_QUE_READ_TIMEOUT_MS = 5_000;
 
-    private final WireMockExtension wm;
+    private final Stubbing wm;
 
-    public CentralStub(WireMockExtension wm) {
+    /** Aceita a WireMockExtension (testes do client) ou o WireMockServer compartilhado (testes de API). */
+    public CentralStub(Stubbing wm) {
         this.wm = wm;
     }
 

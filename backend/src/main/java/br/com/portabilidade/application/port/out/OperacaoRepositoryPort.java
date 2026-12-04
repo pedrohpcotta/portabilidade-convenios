@@ -3,8 +3,10 @@ package br.com.portabilidade.application.port.out;
 import br.com.portabilidade.domain.operacao.Operacao;
 import br.com.portabilidade.domain.operacao.StatusOperacao;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Persistência do agregado. {@code salvar} devolve o agregado com a versão nova (lock otimista). */
@@ -22,6 +24,9 @@ public interface OperacaoRepositoryPort {
      * Linhas travadas por outra transação são puladas, nunca esperadas (06 §2).
      */
     List<Operacao> buscarVencidasParaProcessar(StatusOperacao status, Instant agora, int limite);
+
+    /** Dentre {@code parcelaIds}, as reservadas por alguma operação ativa (status != REJEITADA, CA-02.3). */
+    Set<String> parcelasReservadas(Collection<String> parcelaIds);
 
     /** Carrega com lock pessimista ({@code FOR UPDATE}) até o fim da transação corrente (obrigatória). */
     Optional<Operacao> buscarPorIdParaAtualizar(UUID id);

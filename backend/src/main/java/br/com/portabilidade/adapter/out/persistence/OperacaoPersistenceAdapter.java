@@ -5,9 +5,11 @@ import br.com.portabilidade.domain.operacao.DadosOperacao;
 import br.com.portabilidade.domain.operacao.Operacao;
 import br.com.portabilidade.domain.operacao.StatusOperacao;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
@@ -60,6 +62,12 @@ class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
     public List<Operacao> buscarVencidasParaProcessar(StatusOperacao status, Instant agora, int limite) {
         return repository.findVencidasForUpdateSkipLocked(status.name(), agora, limite).stream()
                 .map(OperacaoMapper::paraDominio).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<String> parcelasReservadas(Collection<String> parcelaIds) {
+        return parcelaIds.isEmpty() ? Set.of() : Set.copyOf(repository.findParcelasAtivas(parcelaIds));
     }
 
     @Override

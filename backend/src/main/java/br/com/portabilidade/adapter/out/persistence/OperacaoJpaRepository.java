@@ -2,8 +2,10 @@ package br.com.portabilidade.adapter.out.persistence;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -25,6 +27,10 @@ interface OperacaoJpaRepository extends JpaRepository<OperacaoEntity, UUID> {
     List<OperacaoEntity> findVencidasForUpdateSkipLocked(@Param("status") String status,
                                                          @Param("agora") Instant agora,
                                                          @Param("limite") int limite);
+
+    /** Usa o índice parcial uk_parcela_ativa (parcela_id) where ativa. */
+    @Query("select p.id.parcelaId from OperacaoParcelaEntity p where p.ativa = true and p.id.parcelaId in :ids")
+    Set<String> findParcelasAtivas(@Param("ids") Collection<String> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from OperacaoEntity o where o.id = :id")

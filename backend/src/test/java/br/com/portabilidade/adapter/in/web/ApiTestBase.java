@@ -7,12 +7,11 @@ import br.com.portabilidade.adapter.out.central.CentralStub;
 import br.com.portabilidade.application.usecase.ListarConveniosUseCase;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.WireMockServer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -43,10 +42,19 @@ public abstract class ApiTestBase {
             [{"convenioId":"CONV-001","nome":"Governo do Estado — Servidores"},
              {"convenioId":"CONV-002","nome":"Prefeitura Municipal"}]""";
 
-    @RegisterExtension
-    protected static WireMockExtension wm = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort().extensions(CentralStub.transformer()))
-            .build();
+    /**
+     * Um único WireMock por JVM: o contexto Spring é reaproveitado entre as classes de teste, então a URL da Central
+     * não pode mudar de uma classe para outra (uma WireMockExtension estática reiniciaria em outra porta).
+     */
+    protected static final WireMockServer wm = iniciarWireMock();
+
+    private static WireMockServer iniciarWireMock() {
+        WireMockServer server = new WireMockServer(wireMockConfig().dynamicPort()
+                .extensions(CentralStub.transformer()));
+        server.start();
+        Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+        return server;
+    }
 
     @DynamicPropertySource
     static void apontarParaOWireMock(DynamicPropertyRegistry registry) {
@@ -73,6 +81,7 @@ public abstract class ApiTestBase {
 
     @BeforeEach
     void prepararAmbiente() {
+        wm.resetAll();
         jdbc.execute("truncate operacao_evento, operacao_parcela, carteira_recebivel, operacao, autorizacao cascade");
         listarConvenios.invalidarCache();
         http = RestClient.builder()
