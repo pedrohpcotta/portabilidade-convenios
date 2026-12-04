@@ -1,9 +1,9 @@
 # Prompts para o Claude Code
 
-Raiz do projeto: `/Users/pedrocotta/Documents/projetos/teste_cielo`. Abra o Claude Code sempre nela:
+Raiz do projeto: `/Users/pedrocotta/dev/teste_cielo`. Abra o Claude Code sempre nela:
 
 ```bash
-cd /Users/pedrocotta/Documents/projetos/teste_cielo && claude
+cd /Users/pedrocotta/dev/teste_cielo && claude
 ```
 
 Cole um prompt por sessão. Use `/clear` entre fases para manter o contexto focado:
@@ -14,7 +14,7 @@ o `CLAUDE.md` e as specs carregam tudo o que o agente precisa. Para fases grande
 
 ## Prompt 0 — Kickoff + Fase 0
 ```
-A raiz do projeto é /Users/pedrocotta/Documents/projetos/teste_cielo (diretório atual).
+A raiz do projeto é /Users/pedrocotta/dev/teste_cielo (diretório atual).
 Crie tudo dentro dela: backend/, central-mock/, frontend/ etc. — não crie uma subpasta extra para o repositório.
 Leia CLAUDE.md por completo e depois todos os arquivos em specs/ e docs/adr/.
 Não escreva código ainda. Primeiro me responda:

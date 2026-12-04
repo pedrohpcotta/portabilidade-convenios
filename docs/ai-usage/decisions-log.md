@@ -91,6 +91,15 @@ Detalhe de implementação decidido pela IA: o status real do endpoint é mantid
 assinatura é válida sobre os bytes truncados, para que o defeito fique só no corpo. O truncamento saiu do handler de
 exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Teste escrito antes e visto falhando.
 
+### 2026-12-03 — Repositório fora do iCloud
+- **Origem:** risco levantado pela IA na Fase 3; decidido e executado pelo humano no Checkpoint 3.
+- **Contexto:** em `~/Documents` (sincronizado pelo iCloud) apareceram cópias `* 2` dentro de `target/` (239 arquivos,
+  que quebraram o surefire com `TestcontainersConfiguration 5 (wrong name …)`) e no `.git` (`index 2`, `index 3`).
+- **Opções:** manter em `~/Documents` e rodar `clean` sempre; excluir a pasta do iCloud; mover para fora da pasta sincronizada.
+- **Decisão:** mover para `/Users/pedrocotta/dev/teste_cielo`. As cópias `* 2` foram apagadas pelo humano; `CLAUDE.md`
+  e `docs/ai-usage/prompts.md` passaram a apontar para o novo caminho.
+- **Impacto nas specs:** nenhum.
+
 ### 2026-12-03 — Revisão da Fase 3 (backend: cliente da Central)
 - **Origem:** D22 (golden vectors), a amarração da verificação à requisição de origem, os timeouts reais e os casos do
   U-07 vieram do humano no Checkpoint 2. As demais lacunas foram levantadas pela IA no plano da Fase 3 e aprovadas pelo

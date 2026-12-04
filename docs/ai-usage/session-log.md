@@ -263,5 +263,10 @@ os 2 testes de timeout estouram o `assertTimeoutPreemptively`.
   iCloud.
 - A conclusão errada sobre o CI da Fase 2 (corrigida acima).
 
-**Feedback do humano no checkpoint:** _(pendente)_
+**Feedback do humano no checkpoint:** Aprovado.
+- **Repositório movido para fora do iCloud:** o humano moveu o repositório de `~/Documents/projetos/teste_cielo` para
+  `~/dev/teste_cielo` e apagou as cópias `* 2` do `.git` e dos `target/`. Motivo: a sincronização do iCloud criava cópias
+  (`Classe 2.class`, `.git/index 2`) que quebravam o surefire e ameaçavam o `.git` (ver o problema relatado acima).
+  A IA atualizou as referências ao caminho antigo em `CLAUDE.md` e `docs/ai-usage/prompts.md` e rodou
+  `./mvnw clean verify` na nova pasta antes de começar a Fase 4 (decisions-log, "Repositório fora do iCloud").
 **Pendências para a próxima fase:** Fase 4 (conforme `specs/tasks.md`).

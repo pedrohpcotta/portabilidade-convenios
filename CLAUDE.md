@@ -22,7 +22,7 @@ e `frontend/` (React + Vite + TypeScript + TanStack Query + shadcn/ui).
 
 ## 3. Estrutura do repositório
 
-Raiz do repositório: `/Users/pedrocotta/Documents/projetos/teste_cielo` (crie tudo direto nela, sem subpasta extra).
+Raiz do repositório: `/Users/pedrocotta/dev/teste_cielo` (crie tudo direto nela, sem subpasta extra).
 
 ```
 teste_cielo/
