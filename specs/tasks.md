@@ -72,7 +72,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T5.2 `ConsultarStatusOperacaoUseCase` + `ConcluirOperacaoUseCase` + `ConsultaStatusWorker`. Testes I-16, I-17, I-18.
 - [x] T5.3 Expiração + `ReconsultarOperacaoUseCase` + `ReenviarOperacaoUseCase` + endpoints. Testes I-06, I-19, I-20.
 - [x] T5.4 Concorrência entre workers. Teste I-21. Invariante I-23 nos cenários finais.
-- [ ] T5.5 Teste manual de integração real: subir o mock + backend, rodar o fluxo com os prefixos REJ/INDISP/TIMEOUT/LENTO e registrar o resultado no session-log.
+- [x] T5.5 Teste manual de integração real: subir o mock + backend, rodar o fluxo com os prefixos REJ/INDISP/TIMEOUT/LENTO e registrar o resultado no session-log.
 
 **✅ Checkpoint 5:** backend completo, suíte inteira verde. Parar.
 

@@ -338,3 +338,93 @@ mascaramento validado com mutação. Ponto de atenção registrado pela própria
 compilação), corrigido a partir da T4.2."
 **Pendências para a próxima fase:** Fase 5 (workers de envio e consulta, listener do `OperacaoSolicitada`), conforme
 `specs/tasks.md`.
+
+### Fase 5 — Backend: assíncrono · 2026-12-04
+**Tasks concluídas:** push + CI da Fase 4, plano em plan mode (aprovado com D43–D51; o humano esclareceu o critério (b)
+do caos) e T5.1 a T5.5, um commit por task (`d4b4a80` … T5.5).
+**Testes:** backend 562 (eram 519), central-mock 125, todos verdes. `./mvnw clean verify` na raiz: BUILD SUCCESS.
+
+**Pedidos do humano para a fase e onde estão:**
+- **Listener after-commit + @Async chamando o MESMO método do worker, filtrado por id, com SKIP LOCKED (D43):** o lote é
+  um laço de "reivindicar a próxima" (`limit 1 for update skip locked`, uma transação por operação), e o
+  `EnvioImediatoListener` usa o mesmo `processarProxima` com o id. Exclusão mútua com teste determinístico: com a linha
+  travada por outra transação, o disparo por id devolve vazio sem HTTP; depois de enviada, o lote não a encontra.
+  `EnvioImediatoApiTest` (workers ligados, poll de 1 h) mostra o envio imediato com exatamente 1 POST e o correlationId
+  do POST chegando à Central.
+- **Uma exceção numa operação não derruba o lote (D44):** a operação A explode (spy no port de eventos), B, do mesmo
+  lote, vira `PENDENTE`; A fica intacta e é processada no ciclo seguinte. **Mutação conferida:** sem o tratamento no
+  laço, o teste quebra.
+- **I-05, I-06, I-11 (5 + 1 eventos, 6 POSTs), I-12, I-13** (REJEITADA na fase ENVIO, parcelas liberadas, nova operação
+  com as mesmas parcelas aceita), todos com o `Idempotency-Key` conferido no WireMock.
+- **CONFIRMADA → CONCLUIDA na mesma transação da carteira:** com a carteira falhando (spy), a operação continua
+  `PENDENTE`, sem `OPERACAO_CONFIRMADA`, e a consulta seguinte conclui.
+- **I-16** (ordem exata dos eventos), **I-17**, **I-18** (`proximaTentativaEm >= agora + Retry-After`, sem consulta
+  antes disso), **I-19** com `MutableClock` (204 → prazo estourado → `EXPIRADA` → reconsulta → `PENDENTE` → CONFIRMADA →
+  `CONCLUIDA`, mais uma variante por tentativas), **I-20** (409 em `PENDENTE`, `FALHA_ENVIO` e `CONCLUIDA`; 404).
+- **I-21:** dois `processarLote()` em paralelo, com a Central demorando 300 ms → `verify(exactly(1))` por operação no
+  envio e por protocolo no ciclo de consulta. **Mutação conferida:** sem o `skip locked`, os dois testes recebem 2
+  chamadas por operação e quebram.
+- **I-23** (`InvarianteAuditoria`, direto no banco) ao fim de I-16, I-17 e I-19 e de quase todos os cenários
+  assíncronos.
+
+**T5.5: primeira integração real backend ↔ central-mock (sem WireMock).** Jars com o perfil `local`, Postgres do
+compose em `POSTGRES_PORT=55432` (o container de outro projeto na 5432 não foi tocado). Uma operação por cenário,
+via curl:
+
+| Cenário | Status final | Trilha de eventos |
+|---|---|---|
+| `REJ` | `REJEITADA` (`MARGEM_CONSIGNAVEL_INSUFICIENTE`) | SOLICITADA → ENVIO_ACEITO → OPERACAO_REJEITADA (fase CONSULTA) |
+| `INDISP` | `FALHA_ENVIO` (6 tentativas) | SOLICITADA → 5× ENVIO_TENTATIVA_FALHOU (CENTRAL_INDISPONIVEL) → ENVIO_FALHOU_DEFINITIVO (TENTATIVAS_ESGOTADAS) |
+| `TIMEOUT` | `CONCLUIDA` | SOLICITADA → ENVIO_TENTATIVA_FALHOU (CENTRAL_TIMEOUT) → ENVIO_ACEITO (replay=true, mesmo protocolo) → OPERACAO_CONFIRMADA → CONTA_RECEBIMENTO_ATUALIZADA |
+| `LENTO` | `CONCLUIDA` (6 consultas 204, sem evento) | SOLICITADA → ENVIO_ACEITO → OPERACAO_CONFIRMADA → CONTA_RECEBIMENTO_ATUALIZADA |
+| `RECUSA` | `REJEITADA` (`PARCELA_INDISPONIVEL`) | SOLICITADA → OPERACAO_REJEITADA (fase ENVIO), sem protocolo |
+| `INVALIDA` | `CONCLUIDA` | SOLICITADA → ENVIO_ACEITO → 2× CONSULTA_FALHOU (CENTRAL_RESPOSTA_INVALIDA) → OPERACAO_CONFIRMADA → CONTA_RECEBIMENTO_ATUALIZADA |
+| aleatório | `CONCLUIDA` | SOLICITADA → ENVIO_ACEITO → OPERACAO_CONFIRMADA → CONTA_RECEBIMENTO_ATUALIZADA |
+
+Todas chegaram a `terminal=true` em cerca de 70 s. Reenvio manual do `INDISP`: 202 → `SOLICITADA` → mais 6 tentativas →
+`FALHA_ENVIO` de novo (trilha: 10× ENVIO_TENTATIVA_FALHOU, 2× ENVIO_FALHOU_DEFINITIVO, 1× REENVIO_SOLICITADO). O mock
+não loga a `Idempotency-Key`, então a mesma chave nesse caminho fica provada pela I-06 (WireMock), não por esta rodada.
+
+**Teste de caos (`scripts/chaos.sh`, 20 operações, taxas padrão do mock):** exit 0.
+- Distribuição: 15 `CONCLUIDA`, 5 `REJEITADA` (taxa de rejeição de 20%).
+- (a) nenhuma presa em `SOLICITADA`/`PENDENTE`/`CONFIRMADA`.
+- (b) 20 protocolos distintos para 20 operações com protocolo.
+- Falhas que de fato aconteceram, contadas no banco: 3 envios com 503 e 2 com timeout, os 2 timeouts depois de processar
+  terminaram em `replay=true` com o mesmo protocolo (idempotência da camada 2 sob falha real), e 12 consultas falharam
+  (9 indisponibilidade, 2 timeout, 1 assinatura inválida).
+
+**Achado na integração real:** uma operação que ficou em `SOLICITADA` no banco desde o teste manual do Checkpoint 4
+(quando ainda não havia worker) foi retomada pelo worker no restart (durabilidade da ADR-0005). O mock, que guarda tudo
+em memória, tinha perdido o opt-in e respondeu 403 → `FALHA_ENVIO` imediato (D47), com log ERROR. O comportamento está
+certo; fica o registro de que reiniciar o mock com operações em andamento leva a esse caso.
+
+**Decisões tomadas durante a fase:** D43–D51 (`decisions-log.md`), aprovadas com o plano. Na implementação:
+- `ConfiguracaoWorkers` virou um record separado de `ConfiguracaoAplicacao` (o plano dizia ampliar este), para não
+  mexer nos construtores dos testes da Fase 4.
+- O agendamento usa `SchedulingConfigurer` com os `Duration` tipados de `AppProperties`, em vez de `@Scheduled` com
+  string; a tarefa tem nome legível (aparece no `ScheduledTaskHolder`, testado). `spring.task.scheduling.pool.size: 2`
+  deixa envio e consulta em paralelo.
+- `ErroIntegracao.tipo` de rejeição: `CENTRAL_REJEICAO:<codigo>`.
+- Não há MDC `operacaoId` nos logs dos workers (a camada `application` não usa SLF4J); o id vai na mensagem.
+- Specs atualizadas: 06 §2 (D43–D49) e 05 (D50).
+
+**Problemas/erros da IA e correções:**
+- **T5.1:** criei um helper de I-23 no `AssincronoTestBase` sem ver que a Fase 2 já tinha o `InvarianteAuditoria`. Na
+  T5.2 o helper passou a delegar a ele.
+- **T5.1:** o adapter de persistência da reivindicação foi escrito junto com o esqueleto, então os testes novos do
+  `SkipLockedTest` já nasceram verdes (não houve vermelho para eles). Os testes de use case e de API da T5.1 tiveram
+  vermelho pelo motivo certo (`UnsupportedOperationException` dos esqueletos).
+- **T5.4:** o I-21 é verificação de uma implementação já pronta e passou de primeira; o vermelho foi substituído por uma
+  mutação (remover o `skip locked`), que o teste pegou.
+- Rascunho do use case de envio com `catch ... when`, que não existe em Java; reescrito antes de compilar.
+- Erros de compilação corrigidos na hora: `assertThat` ambíguo com `Optional` vindo de `tx.execute` (de novo, como na
+  Fase 4), tipo do `ScenarioMappingBuilder` do WireMock.
+- Um helper de teste da I-20 precisava de uma parcela livre que a agenda padrão não tinha; os casos de 409 foram
+  separados em testes independentes.
+- `cenarios.sh` usou `declare -A`, que o bash 3.2 do macOS não tem; o `chaos.sh` já foi escrito compatível.
+- Infra de teste com relógio mutável: o HMAC do stub passou a seguir o mesmo relógio do backend (D51), e a verificação
+  das requisições ao fim do teste deixou de checar a janela de tempo (que é testada no client, U-06), senão as
+  requisições do início de um teste que avança 10 min ficavam "velhas".
+
+**Feedback do humano no checkpoint:**
+**Pendências para a próxima fase:** Fase 6 (frontend: base, opt-in e agenda), conforme `specs/tasks.md`.
