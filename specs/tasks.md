@@ -22,7 +22,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T1.1 `HmacSigner` (sign/verify de requisição e resposta, tempo constante, tolerância de clock) + testes (M-01 parcial).
 - [x] T1.2 `HmacVerificationFilter` (rejeita 401; ignora `/admin/**` e `/actuator/**`) e assinatura de todas as respostas (filtro com `ContentCachingResponseWrapper`). Teste M-01.
 - [x] T1.3 Stores em memória + `GET /convenios` + `POST /autorizacoes` idempotente.
-- [ ] T1.4 `AgendaGenerator` determinístico + `GET /beneficiarios/{id}/agenda` (403 sem autorização). Teste M-05.
+- [x] T1.4 `AgendaGenerator` determinístico + `GET /beneficiarios/{id}/agenda` (403 sem autorização). Teste M-05.
 - [ ] T1.5 `POST /operacoes-portabilidade`: validações, `assinatura` do corpo, idempotência por chave + hash, 202 + protocolo, parcelas → EM_PORTABILIDADE. Testes M-02, M-06.
 - [ ] T1.6 `GET /operacoes-portabilidade/{protocolo}` (204 + Retry-After / 200) + `FinalizadorOperacoesJob`. Teste M-03.
 - [ ] T1.7 `SimulacaoService` (taxas aleatórias com `RandomGenerator` injetável) + cenários determinísticos por prefixo. Teste M-04.
