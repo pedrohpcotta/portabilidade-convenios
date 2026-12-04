@@ -122,6 +122,20 @@ com `CENTRAL_HMAC_SECRET=errado`, o script aborta na primeira resposta.
 
 **Revisão independente:** não houve nesta fase. Todo o código foi escrito e revisado pela mesma sessão de IA.
 
-**Feedback do humano no checkpoint:** _(pendente)_
-**Pendências para a próxima fase:** Fase 2 (backend: domínio e persistência). Lembrete de segurança: revogar o token
-GitHub que foi colado no chat na Fase 0.
+**CI:** verde no push da fase, https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47234847398
+(jobs Java e Frontend).
+
+**Feedback do humano no checkpoint:** Aprovado, com um ajuste.
+- Interpretações I1, I2, I4, I5 e I6 aprovadas.
+- **I3 alterada:** a falha "assinatura errada" no POST de operação passa a processar normalmente (grava a operação e o
+  vínculo da `Idempotency-Key`) e só corrompe a assinatura da resposta; o retry recebe o protocolo verdadeiro com
+  `Idempotent-Replayed: true`. Teste
+  `FalhasAleatoriasTest.respostaComAssinaturaErradaNoEnvioProcessaEORetryRecebeOProtocoloVerdadeiro` escrito antes e visto
+  falhando (`Optional` vazio: a operação não era gravada); depois, a mudança. Spec 04 e decisions-log atualizados.
+  central-mock: 116/116.
+- **Revisão independente:** o modelo de feedback previa colar os achados de uma revisão independente, mas nenhum achado foi
+  colado (o placeholder veio vazio). Nada a corrigir nem dívida registrada nesta rodada.
+- **Segurança:** o humano revogou o token GitHub que tinha sido colado no chat na Fase 0. Daqui em diante, autenticação
+  só via `gh auth login`, nunca token no chat. A regra foi adicionada ao CLAUDE.md §6.
+
+**Pendências para a próxima fase:** Fase 2 (backend: domínio e persistência), começando em plan mode.

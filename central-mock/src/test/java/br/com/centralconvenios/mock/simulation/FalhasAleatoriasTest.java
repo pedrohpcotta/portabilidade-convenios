@@ -133,6 +133,33 @@ class FalhasAleatoriasTest {
         assertThat(operacoes.buscarPorChave(chave)).isEmpty();
     }
 
+    /** I3 (revisada no Checkpoint 1): assinatura errada no POST processa normalmente; só a resposta é corrompida. */
+    @Test
+    void respostaComAssinaturaErradaNoEnvioProcessaEORetryRecebeOProtocoloVerdadeiro() throws Exception {
+        String chave = UUID.randomUUID().toString();
+        String corpo = corpoValido(beneficiario, parcelas);
+        random.proximoBoolean(false);
+        random.proximosDoubles(0.21);
+        MockHttpServletRequestBuilder req = AssinaturaTeste.post("/operacoes-portabilidade", chave, corpo);
+
+        MockHttpServletResponse primeira = mvc.perform(req).andReturn().getResponse();
+
+        assertThat(primeira.getStatus()).isEqualTo(202);
+        assertThat(respostaAssinadaCorretamente(primeira, req.buildRequest(null).getHeader("X-Signature"))).isFalse();
+        assertThat(operacoes.buscarPorChave(chave)).isPresent();
+        String protocoloReal = operacoes.buscarPorChave(chave).orElseThrow().protocolo();
+        assertThat(protocolo(primeira)).isEqualTo(protocoloReal);
+        assertThat(api.statusDaParcela(beneficiario, parcelas.getFirst())).isEqualTo("EM_PORTABILIDADE");
+
+        MockHttpServletRequestBuilder retryReq = AssinaturaTeste.post("/operacoes-portabilidade", chave, corpo);
+        MockHttpServletResponse retry = mvc.perform(retryReq).andReturn().getResponse();
+
+        assertThat(retry.getStatus()).isEqualTo(202);
+        assertThat(retry.getHeader("Idempotent-Replayed")).isEqualTo("true");
+        assertThat(protocolo(retry)).isEqualTo(protocoloReal);
+        assertThat(respostaAssinadaCorretamente(retry, retryReq.buildRequest(null).getHeader("X-Signature"))).isTrue();
+    }
+
     @Test
     void respostaInvalidaComAssinaturaErradaNaAgenda() throws Exception {
         MockHttpServletRequestBuilder req = AssinaturaTeste.get("/beneficiarios/" + beneficiario + "/agenda");

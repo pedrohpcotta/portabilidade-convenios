@@ -24,7 +24,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -139,10 +138,8 @@ public class OperacaoPortabilidadeController {
                     "Parcela indisponível para portabilidade (cenário RECUSA).");
         }
         Falha falha = simulacao.sortearFalha(EndpointSimulado.ENVIO_OPERACAO, req.beneficiarioId());
-        if (simulacaoHttp.aplicarAntesDeProcessar(falha, request)) {
-            // Resposta inválida sem processar (D9): um protocolo qualquer, com assinatura que não confere.
-            return resposta(new Aceite("PROT-" + UUID.randomUUID(), false));
-        }
+        // Assinatura errada (I3): processa normalmente e só a resposta sai corrompida; o retry recebe o protocolo real.
+        simulacaoHttp.aplicarAntesDeProcessar(falha, request);
 
         Aceite aceite = processar(idempotencyKey, req);
         if (falha == Falha.TIMEOUT_APOS_PROCESSAR || (cenario == CenarioDeterministico.TIMEOUT && !aceite.replay())) {

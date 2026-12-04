@@ -169,7 +169,7 @@ Motivos de rejeição: `MARGEM_CONSIGNAVEL_INSUFICIENTE`, `PARCELA_LIQUIDADA_PEL
 | `taxaIndisponibilidade` | 0.10 | responde 503 `CENTRAL_INDISPONIVEL` |
 | `taxaTimeout` | 0.05 | **não processa**; dorme `duracaoTimeout` (maior que o read-timeout de 3 s do backend) e responde 504 `CENTRAL_TIMEOUT` (D9) |
 | `taxaTimeoutAposProcessar` | 0.05 | **só no POST de operação:** processa e grava, depois dorme `duracaoTimeout` (resposta perdida) |
-| `taxaRespostaInvalida` | 0.03 | **não processa**; devolve 200 com corpo JSON truncado **ou** a resposta normal com assinatura errada (50/50) (D9) |
+| `taxaRespostaInvalida` | 0.03 | 50/50 entre: **corpo JSON truncado** (200, **não processa**) e **assinatura errada**: o endpoint processa normalmente e só a assinatura da resposta sai corrompida. No POST de operação, a operação e o vínculo `Idempotency-Key → protocolo` são gravados, e o retry com a mesma chave recebe o protocolo verdadeiro com `Idempotent-Replayed: true` (D9, revisada pela I3 no Checkpoint 1) |
 | `duracaoTimeout` | 5s | duração do sono nas falhas de timeout (D13); executada por um `Pausador` injetável, para os testes não dormirem |
 | `taxaRejeicao` | 0.20 | decisão assíncrona REJEITADA |
 | `latenciaMinMs` / `latenciaMaxMs` | 3000 / 10000 | tempo até a confirmação |

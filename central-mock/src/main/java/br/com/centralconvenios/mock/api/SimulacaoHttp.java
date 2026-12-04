@@ -25,10 +25,10 @@ public class SimulacaoHttp {
     }
 
     /**
-     * Aplica as falhas que acontecem antes de processar. Lança a exceção da falha ou devolve {@code true}
-     * quando a resposta deve sair com a assinatura corrompida (o chamador decide o que responder sem processar).
+     * Aplica as falhas que acontecem antes de processar: lança a exceção da falha ou, no caso da assinatura errada,
+     * só marca a resposta para sair corrompida e deixa o chamador processar normalmente (I3).
      */
-    public boolean aplicarAntesDeProcessar(Falha falha, HttpServletRequest request) {
+    public void aplicarAntesDeProcessar(Falha falha, HttpServletRequest request) {
         switch (falha) {
             case INDISPONIVEL -> {
                 log.info("Simulação: indisponibilidade em {}", request.getRequestURI());
@@ -47,10 +47,9 @@ public class SimulacaoHttp {
                     throw new RespostaMalformadaException();
                 }
                 corromperAssinatura(request);
-                return true;
             }
             default -> {
-                return false;
+                // NENHUMA ou TIMEOUT_APOS_PROCESSAR: nada antes de processar.
             }
         }
     }

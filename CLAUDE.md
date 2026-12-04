@@ -85,6 +85,8 @@ docker compose up --build
 - **Nunca** use `Thread.sleep` em testes — use Awaitility e `Clock` injetado.
 - **Nunca** coloque segredos no código. Use variáveis de ambiente com default só para o perfil `local`.
 - **Nunca** pule uma fase nem implemente "extras" (Fase 9) antes das Fases 0–8 estarem completas.
+- **Nunca** peça nem aceite token/credencial colado no chat. Autenticação no GitHub só via `gh auth login`
+  (fluxo interativo feito pelo humano). Se um segredo aparecer na conversa, recomende revogá-lo na hora.
 
 ## 7. Convenções de código
 

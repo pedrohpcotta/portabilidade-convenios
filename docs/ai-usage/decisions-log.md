@@ -77,10 +77,13 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 |---|---|---|
 | I1 | `taxaRejeicao` com `habilitada=false` | Continua valendo: é resultado de negócio, não falha de infraestrutura. `habilitada=false` desliga só as 4 taxas de falha. Os testes usam `taxa-rejeicao: 0.0` |
 | I2 | Cenários × `taxaRejeicao` | Cenários ignoram a taxa: `REJ` sempre rejeita (`MARGEM_CONSIGNAVEL_INSUFICIENTE`), `LENTO` confirma em 60 s e os demais confirmam |
-| I3 | "Resposta inválida" com assinatura errada | No POST de operação, sem processar: 202 com um protocolo aleatório não registrado e assinatura corrompida. Em leituras (agenda/status), sai o corpo real com a assinatura corrompida |
+| I3 | "Resposta inválida" com assinatura errada | ~~No POST de operação, sem processar: 202 com um protocolo aleatório não registrado.~~ **Alterada pelo humano no Checkpoint 1:** o endpoint processa normalmente (no POST, grava a operação e o vínculo da `Idempotency-Key` com o protocolo real) e só a assinatura da resposta sai corrompida. O retry com a mesma chave recebe o protocolo verdadeiro com `Idempotent-Replayed: true`. Spec 04 §Falhas aleatórias atualizada. O corpo JSON truncado continua sem processar |
 | I4 | Erros 4xx do próprio Spring (405, 415, 406…) | Mantêm o status HTTP; o `codigo` é `RECURSO_NAO_ENCONTRADO` para 404/405 e `DADOS_INVALIDOS` para os demais |
 | I5 | `INDISP`/`RECUSA` × validações | Avaliados depois da validação do corpo e antes da idempotência: nada é processado nem registrado |
 | I6 | `PUT /admin/simulacao` | Substitui a configuração inteira (todos os campos obrigatórios), não é um patch |
+
+**Checkpoint 1:** I1, I2, I4, I5 e I6 aprovadas pelo humano. I3 alterada (ver a linha acima), com teste escrito antes e
+visto falhando.
 
 ### 2026-12-03 — Frontend: ESLint + TypeScript 6.0 (T0.4)
 - **Origem:** levantado pela IA durante a T0.4, decidido pelo humano.
