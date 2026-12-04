@@ -82,7 +82,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T6.1 `api/client.ts` (ApiError, correlationId), tipos TS gerados do OpenAPI (`gen:api`, D52), `lib/errorMessages.ts`, `lib/statusMapping.ts`, formatters.
 - [x] T6.2 Layout, rotas, QueryClient (política de retry), Toaster, ErrorBoundary.
 - [x] T6.3 Tela Beneficiário/Opt-in com Dialog de consentimento.
-- [ ] T6.4 Tela Agenda com seleção e rodapé de total. Testes F-01, F-06.
+- [x] T6.4 Tela Agenda com seleção e rodapé de total. Testes F-01, F-06.
 
 **✅ Checkpoint 6:** opt-in e agenda funcionando contra o backend real. Parar.
 
