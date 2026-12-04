@@ -3,6 +3,7 @@ package br.com.centralconvenios.mock.store;
 import br.com.centralconvenios.mock.api.CentralException;
 import br.com.centralconvenios.mock.simulation.DecisaoOperacao;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -78,6 +79,32 @@ public class OperacaoStore {
             porChave.put(nova.idempotencyKey(), new RegistroIdempotencia(nova.requestHash(), protocolo));
             return new Aceite(protocolo, false);
         }
+    }
+
+    /**
+     * Aplica a decisão das operações vencidas (04 §Processamento assíncrono): CONFIRMADA → parcelas PORTADA com o
+     * cessionário como credor; REJEITADA → parcelas voltam a ABERTA. Devolve quantas foram finalizadas.
+     */
+    public int finalizarVencidas(Instant agora) {
+        synchronized (lock) {
+            List<OperacaoMock> vencidas = porProtocolo.values().stream()
+                    .filter(OperacaoMock::pendente)
+                    .filter(op -> !op.decisao().confirmarEm().isAfter(agora))
+                    .toList();
+            vencidas.forEach(this::finalizar);
+            return vencidas.size();
+        }
+    }
+
+    private void finalizar(OperacaoMock pendente) {
+        OperacaoMock finalizada = pendente.finalizada();
+        boolean confirmada = finalizada.status() == OperacaoMock.Status.CONFIRMADA;
+        for (String parcelaId : finalizada.parcelas()) {
+            agendas.buscar(parcelaId).ifPresent(p -> agendas.atualizar(confirmada
+                    ? p.comStatus(StatusParcela.PORTADA, finalizada.credorCessionario())
+                    : p.comStatus(StatusParcela.ABERTA, p.credorAtual())));
+        }
+        porProtocolo.put(finalizada.protocolo(), finalizada);
     }
 
     public void limpar() {

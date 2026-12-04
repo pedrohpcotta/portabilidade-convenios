@@ -6,6 +6,7 @@ import br.com.centralconvenios.mock.simulation.SimulacaoService;
 import br.com.centralconvenios.mock.store.AgendaStore;
 import br.com.centralconvenios.mock.store.AutorizacaoStore;
 import br.com.centralconvenios.mock.store.ContaRecebimento;
+import br.com.centralconvenios.mock.store.OperacaoMock;
 import br.com.centralconvenios.mock.store.OperacaoStore;
 import br.com.centralconvenios.mock.store.OperacaoStore.Aceite;
 import br.com.centralconvenios.mock.store.OperacaoStore.NovaOperacao;
@@ -15,10 +16,15 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -47,6 +53,9 @@ public class OperacaoPortabilidadeController {
     public record ProtocoloResponse(String protocolo) {
     }
 
+    public record StatusOperacaoResponse(String protocolo, OperacaoMock.Status status, String motivoRejeicao) {
+    }
+
     static final String IDEMPOTENT_REPLAYED = "Idempotent-Replayed";
 
     private final OperacaoStore operacoes;
@@ -54,14 +63,39 @@ public class OperacaoPortabilidadeController {
     private final AgendaStore agendas;
     private final HmacSigner signer;
     private final SimulacaoService simulacao;
+    private final Clock clock;
 
     public OperacaoPortabilidadeController(OperacaoStore operacoes, AutorizacaoStore autorizacoes,
-                                           AgendaStore agendas, HmacSigner signer, SimulacaoService simulacao) {
+                                           AgendaStore agendas, HmacSigner signer, SimulacaoService simulacao,
+                                           Clock clock) {
         this.operacoes = operacoes;
         this.autorizacoes = autorizacoes;
         this.agendas = agendas;
         this.signer = signer;
         this.simulacao = simulacao;
+        this.clock = clock;
+    }
+
+    /** {@code GET /operacoes-portabilidade/{protocolo}} (04 §4): 204 + Retry-After enquanto pendente (D10). */
+    @GetMapping("/operacoes-portabilidade/{protocolo}")
+    public ResponseEntity<StatusOperacaoResponse> consultar(@PathVariable String protocolo) {
+        OperacaoMock operacao = operacoes.buscarPorProtocolo(protocolo)
+                .orElseThrow(() -> new CentralException(HttpStatus.NOT_FOUND, "PROTOCOLO_NAO_ENCONTRADO",
+                        "Protocolo não encontrado: " + protocolo));
+        if (operacao.pendente()) {
+            return ResponseEntity.noContent()
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSegundos(operacao)))
+                    .build();
+        }
+        return ResponseEntity.ok(new StatusOperacaoResponse(operacao.protocolo(), operacao.status(),
+                operacao.motivoRejeicao()));
+    }
+
+    /** {@code ceil(segundos até confirmarEm)}, limitado a [1, 5] (D10). */
+    private long retryAfterSegundos(OperacaoMock operacao) {
+        long restanteMs = Duration.between(clock.instant(), operacao.decisao().confirmarEm()).toMillis();
+        long segundos = Math.ceilDiv(restanteMs, 1000L);
+        return Math.clamp(segundos, 1L, 5L);
     }
 
     @PostMapping("/operacoes-portabilidade")

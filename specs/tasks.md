@@ -24,7 +24,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T1.3 Stores em memória + `GET /convenios` + `POST /autorizacoes` idempotente.
 - [x] T1.4 `AgendaGenerator` determinístico + `GET /beneficiarios/{id}/agenda` (403 sem autorização). Teste M-05.
 - [x] T1.5 `POST /operacoes-portabilidade`: validações, `assinatura` do corpo, idempotência por chave + hash, 202 + protocolo, parcelas → EM_PORTABILIDADE. Testes M-02, M-06.
-- [ ] T1.6 `GET /operacoes-portabilidade/{protocolo}` (204 + Retry-After / 200) + `FinalizadorOperacoesJob`. Teste M-03.
+- [x] T1.6 `GET /operacoes-portabilidade/{protocolo}` (204 + Retry-After / 200) + `FinalizadorOperacoesJob`. Teste M-03.
 - [ ] T1.7 `SimulacaoService` (taxas aleatórias com `RandomGenerator` injetável) + cenários determinísticos por prefixo. Teste M-04.
 - [ ] T1.8 `AdminController` (GET/PUT/reset da simulação).
 

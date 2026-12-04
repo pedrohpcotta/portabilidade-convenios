@@ -46,7 +46,11 @@ public class SimulacaoService {
                 : new DecisaoOperacao(ResultadoOperacao.CONFIRMADA, null, clock.instant().plusMillis(latencia));
     }
 
-    void restaurarPadrao() {
+    public void atualizar(SimulacaoProperties nova) {
+        config.set(nova);
+    }
+
+    public void restaurarPadrao() {
         config.set(padrao);
     }
 }
