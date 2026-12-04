@@ -547,6 +547,7 @@ disco); o humano decidiu seguir para a Fase 7 e tratá-la depois.
 **Testes:** frontend 134 (eram 65); backend 575 e central-mock 125, sem mudança. `./mvnw clean verify`, `npm run lint`,
 `typecheck`, `build` (sem o aviso de chunk) e `gen:api:check` verdes. Todas as suítes novas foram vistas vermelhas por
 asserção antes da implementação.
+**CI:** verde, https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47392038558
 
 **Pedidos do humano para a fase e onde estão:**
 - Idempotency-Key em `useRef`, regenerada só quando seleção ou conta mudam, com teste nos dois sentidos:
