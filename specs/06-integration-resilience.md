@@ -83,7 +83,10 @@ Para cada `PENDENTE` vencida → `ConsultarStatusOperacaoUseCase`:
 - 200 CONFIRMADA → `confirmar()` e, **na mesma transação**, `ConcluirOperacaoUseCase`: insere na carteira e chama `concluir()`.
 - 200 REJEITADA → `rejeitar(motivo, fase=CONSULTA)` e libera as parcelas.
 - 204 + Retry-After → `registrarConsultaPendente(agora + max(retryAfter, backoff(tentativas)))`.
-- Erro retentável → `registrarFalhaConsulta` com backoff.
+- Erro retentável → `registrarFalhaConsulta` com backoff. Erro **não retentável** (400/401/404) tem o mesmo tratamento,
+  logado como ERROR (D48): os limites levam a operação a `EXPIRADA`, e o usuário pode reconsultar.
+- Falha ao gravar na carteira desfaz a transação inteira, inclusive o `confirmar()`: a operação continua `PENDENTE`
+  e a próxima consulta tenta de novo (D44).
 - **Nos dois casos acima** (204 e erro retentável), o agregado verifica os limites depois de incrementar
   `tentativasConsulta`: se `tentativasConsulta >= max` ou `agora > prazoConsultaAte` → `EXPIRADA` com evento
   `OPERACAO_EXPIRADA`. Um 204 dentro dos limites não gera evento.

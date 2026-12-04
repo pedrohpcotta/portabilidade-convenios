@@ -6,6 +6,7 @@ import br.com.portabilidade.adapter.in.web.OperacaoApiTestBase;
 import br.com.portabilidade.adapter.out.central.CentralStub;
 import br.com.portabilidade.application.port.out.CarteiraRepositoryPort;
 import br.com.portabilidade.application.port.out.EventoRepositoryPort;
+import br.com.portabilidade.support.InvarianteAuditoria;
 import br.com.portabilidade.support.MutableClock;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Duration;
@@ -50,6 +51,9 @@ public abstract class AssincronoTestBase extends OperacaoApiTestBase {
     @Autowired
     protected EnvioOperacaoWorker envioWorker;
 
+    @Autowired
+    protected ConsultaStatusWorker consultaWorker;
+
     @MockitoSpyBean
     protected EventoRepositoryPort eventosSpy;
 
@@ -78,6 +82,21 @@ public abstract class AssincronoTestBase extends OperacaoApiTestBase {
         return envioWorker.processarLote();
     }
 
+    /** Avança o relógio um {@link #PASSO} e roda um lote do worker de consulta. */
+    protected int consulta() {
+        clock.avancar(PASSO);
+        return consultaWorker.processarLote();
+    }
+
+    /** Operação criada e já aceita pela Central com {@code protocolo} → PENDENTE. */
+    protected UUID criarPendente(String protocolo) {
+        UUID id = criarOperacao();
+        stub.envioAceita(protocolo);
+        envio();
+        assertThat(status(id)).isEqualTo("PENDENTE");
+        return id;
+    }
+
     protected JsonNode detalhe(UUID id) {
         Resposta r = get("/api/v1/operacoes/" + id);
         assertThat(r.status()).isEqualTo(200);
@@ -99,23 +118,8 @@ public abstract class AssincronoTestBase extends OperacaoApiTestBase {
                 Integer.class, id, tipo);
     }
 
-    /**
-     * I-23: a trilha explica o status persistido. O primeiro evento nasce de {@code null}; cada {@code statusAnterior}
-     * é o {@code statusNovo} do evento anterior (nenhuma mudança de status sem evento); o último {@code statusNovo} é
-     * o status gravado na operação.
-     */
+    /** I-23, pelo helper da Fase 2 (direto no banco): todo status persistido tem evento correspondente. */
     protected void assertTrilhaConsistente(UUID id) {
-        JsonNode op = detalhe(id);
-        JsonNode eventos = op.get("eventos");
-        assertThat(eventos.size()).as("trilha de %s", id).isPositive();
-        assertThat(eventos.get(0).get("statusAnterior").isNull()).as("primeiro evento").isTrue();
-        String corrente = eventos.get(0).get("statusNovo").asText();
-        for (int i = 1; i < eventos.size(); i++) {
-            JsonNode e = eventos.get(i);
-            assertThat(e.get("statusAnterior").asText()).as("evento %d (%s) de %s", i, e.get("tipo").asText(), id)
-                    .isEqualTo(corrente);
-            corrente = e.get("statusNovo").asText();
-        }
-        assertThat(op.get("status").asText()).as("status persistido de %s", id).isEqualTo(corrente);
+        InvarianteAuditoria.verificar(jdbc, id);
     }
 }

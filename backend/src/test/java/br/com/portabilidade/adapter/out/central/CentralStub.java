@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import br.com.portabilidade.adapter.out.central.AssinaturaResponseTransformer.Modo;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.client.ScenarioMappingBuilder;
 import com.github.tomakehurst.wiremock.junit.Stubbing;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
@@ -126,6 +127,42 @@ public final class CentralStub {
             resposta = resposta.withHeader("Retry-After", retryAfter);
         }
         responder(get(ENVIO + "/" + protocolo), resposta);
+    }
+
+    /**
+     * Respostas do GET de status em sequência (scenario do WireMock); a última se repete. Cada item é uma resposta
+     * já montada com {@link #pendente}, {@link #confirmada} ou {@link #rejeitada}, e o modo de assinatura.
+     */
+    public void statusEmSequencia(String protocolo, RespostaStatus... respostas) {
+        String cenario = "status-" + protocolo;
+        for (int i = 0; i < respostas.length; i++) {
+            String estado = i == 0 ? STARTED : "passo-" + i;
+            ScenarioMappingBuilder req = get(ENVIO + "/" + protocolo).inScenario(cenario).whenScenarioStateIs(estado);
+            if (i < respostas.length - 1) {
+                req = req.willSetStateTo("passo-" + (i + 1));
+            }
+            responder(req, respostas[i].resposta(), respostas[i].modo());
+        }
+    }
+
+    public record RespostaStatus(ResponseDefinitionBuilder resposta, Modo modo) {
+        public RespostaStatus assinaturaInvalida() {
+            return new RespostaStatus(resposta, Modo.CORROMPIDA);
+        }
+    }
+
+    public static RespostaStatus pendente(String retryAfter) {
+        return new RespostaStatus(aResponse().withStatus(204).withHeader("Retry-After", retryAfter), Modo.VALIDA);
+    }
+
+    public static RespostaStatus confirmada(String protocolo) {
+        return new RespostaStatus(json(200, "{\"protocolo\":\"" + protocolo
+                + "\",\"status\":\"CONFIRMADA\",\"motivoRejeicao\":null}"), Modo.VALIDA);
+    }
+
+    public static RespostaStatus rejeitada(String protocolo, String motivo) {
+        return new RespostaStatus(json(200, "{\"protocolo\":\"" + protocolo
+                + "\",\"status\":\"REJEITADA\",\"motivoRejeicao\":\"" + motivo + "\"}"), Modo.VALIDA);
     }
 
     public void statusConfirmada(String protocolo) {

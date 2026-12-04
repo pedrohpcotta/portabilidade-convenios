@@ -5,6 +5,10 @@ spring:
     name: backend
   profiles:
     default: local
+  task:
+    scheduling:
+      pool:
+        size: 2      # envio e consulta em paralelo; cada worker continua sequencial (fixed delay)
   datasource:
     # Mesmas variáveis do docker-compose e do .env.example (POSTGRES_*).
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}

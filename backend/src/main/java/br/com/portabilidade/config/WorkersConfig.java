@@ -1,5 +1,6 @@
 package br.com.portabilidade.config;
 
+import br.com.portabilidade.adapter.in.scheduler.ConsultaStatusWorker;
 import br.com.portabilidade.adapter.in.scheduler.EnvioOperacaoWorker;
 import br.com.portabilidade.adapter.in.scheduler.WorkersAsync;
 import java.util.Map;
@@ -31,16 +32,20 @@ public class WorkersConfig implements SchedulingConfigurer {
 
     private final AppProperties props;
     private final EnvioOperacaoWorker envio;
+    private final ConsultaStatusWorker consulta;
 
-    WorkersConfig(AppProperties props, EnvioOperacaoWorker envio) {
+    WorkersConfig(AppProperties props, EnvioOperacaoWorker envio, ConsultaStatusWorker consulta) {
         this.props = props;
         this.envio = envio;
+        this.consulta = consulta;
     }
 
     @Override
     public void configureTasks(ScheduledTaskRegistrar registrar) {
         var poll = props.workers().pollInterval();
         registrar.addFixedDelayTask(new FixedDelayTask(tarefa(envio.toString(), envio::processarLote), poll, poll));
+        registrar.addFixedDelayTask(new FixedDelayTask(tarefa(consulta.toString(), consulta::processarLote), poll,
+                poll));
     }
 
     /** Runnable com nome legível (aparece no ScheduledTaskHolder e nos logs). */
