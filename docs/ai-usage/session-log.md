@@ -270,3 +270,68 @@ os 2 testes de timeout estouram o `assertTimeoutPreemptively`.
   A IA atualizou as referências ao caminho antigo em `CLAUDE.md` e `docs/ai-usage/prompts.md` e rodou
   `./mvnw clean verify` na nova pasta antes de começar a Fase 4 (decisions-log, "Repositório fora do iCloud").
 **Pendências para a próxima fase:** Fase 4 (conforme `specs/tasks.md`).
+
+### Fase 4 — Backend: casos de uso síncronos e API · 2026-12-03
+**Tasks concluídas:** passo 0 (caminho novo + `clean verify`, `c3298ae`), plano em plan mode (aprovado com D30–D41; D42
+decidida pelo humano na T4.1) e T4.1 a T4.6, um commit por task (`abb055a` … `9b2a10b`).
+**Testes:** backend 519 (eram 358), central-mock 125, todos verdes. `./mvnw clean verify` na raiz: BUILD SUCCESS.
+
+**Pedidos do humano para a fase e onde estão:**
+- `POST /operacoes` não chama o envio da Central: reconsulta a agenda (fora de transação), persiste `SOLICITADA` +
+  `OPERACAO_SOLICITADA` e chama o `NotificadorOperacaoPort` (o adapter publica `OperacaoSolicitada`; nenhum listener
+  ainda). Central fora → 503 e nada criado. `OperacaoCriacaoApiTest` faz `verify(0)` de `POST /operacoes-portabilidade`
+  depois de cada teste.
+- Corrida (I-03): o adapter identifica a constraint **pelo nome** (D30; V5 nomeia as uniques, D31). A transação da criação
+  faz rollback e o use case relê e aplica o replay numa transação **nova** (hash igual: 200 + evento de duplicata nessa
+  transação; diferente: 422). `uk_parcela_ativa` → 409. `OperacaoCorridaApiTest`: 10 threads com `CountDownLatch` →
+  `count(operacao) == 1`, mesmo id em todas, um 202, `REQUISICAO_DUPLICADA_IGNORADA == número de 200`. O log mostrou os 9
+  perdedores passando pela constraint. Para não depender da sorte da corrida, há também variantes determinísticas com
+  `@MockitoSpyBean` (chave com hash igual, chave com hash diferente e parcela), que exigem `salvar` chamado 2×.
+- I-14 (opt-in com a Central fora não grava nada), I-07..I-10 pela API (status + `code` + `correlationId` no corpo igual
+  ao do header).
+- Elegibilidade = agenda + reservas locais, com 409 antes de 422 (D3/D33).
+- Catálogo: `ErrorCodeCatalogoTest` lê a tabela da spec 05 e exige enum ↔ spec nos dois sentidos, com o status HTTP. O
+  `GlobalExceptionHandler` faz `switch` exaustivo sobre a sealed `NegocioException`.
+- `GET /operacoes`: filtro com vários status, paginação (20 + 5) e ordem `criadaEm desc` (D38). `statusExibicao`,
+  `terminal` e `acoesDisponiveis` vêm só de `StatusOperacao`, com um teste por status.
+- Mascaramento: `MascaramentoApiTest` (`OutputCaptureExtension`) cobre criação, replay, consultas, carteira e erros de
+  validação da conta; nenhum log nem corpo contém a conta. **Mutação conferida:** com o `toString` da conta expondo o
+  número, o teste quebra.
+- CORS para 5173 e 3000 (D41), `/v3/api-docs` com todos os paths e `/swagger-ui.html` → UI.
+
+**Verificação manual (jars + Postgres do compose + central-mock, perfil `local`):** convênios → opt-in 201 → agenda
+(elegíveis e `EM_PORTABILIDADE` como `STATUS_NAO_ABERTA`) → `POST /operacoes` 202 e o mesmo POST de novo 200 com
+`Idempotent-Replayed: true` e o mesmo `Location` → outra chave com as mesmas parcelas 409 → `GET
+/operacoes?status=SOLICITADA&status=PENDENTE` → detalhe com `*****-0` e trilha `OPERACAO_SOLICITADA,
+REQUISICAO_DUPLICADA_IGNORADA` → Swagger 302 para a UI. Zero ocorrências da conta no log do backend. A porta 5432 estava
+ocupada por um container de outro projeto (`poc-titularidade-postgres-1`), que não foi tocado; o Postgres deste projeto
+subiu com `POSTGRES_PORT=55432`.
+
+**Decisões tomadas durante a fase:** D30–D42 (`decisions-log.md`). Na implementação:
+- **D42 (decisão do humano):** a 06 §4 manda o handler web traduzir as `CentralIntegracaoException`, mas o ArchUnit
+  proibia `adapter.in.web → application.port.out`. Exceção estreita só para essa hierarquia, com fixtures que provam que
+  a regra continua pegando o resto do port de saída. Spec 02 atualizada.
+- Validação manual do corpo no `POST /operacoes` (via `Validator`) para conferir o header antes do corpo (D33);
+  `ConstraintViolationException` sai no mesmo formato `VALIDACAO`.
+- Logs na camada `application` usam `System.Logger`: o ArchUnit não permite SLF4J ali. O Boot faz a ponte para o SLF4J e o
+  `correlationId` do MDC aparece.
+- Specs atualizadas nos commits das tasks: 02 (D42), 03 (V5), 05 (D34, D38, D40, D41).
+
+**Problemas/erros da IA e correções:**
+- **T4.1 sem vermelho de verdade:** testes e produção foram escritos em sequência antes da primeira execução, então o
+  "vermelho" foi só erro de compilação. A partir da T4.2: esqueleto que compila → testes vermelhos pelo motivo certo →
+  implementação.
+- `AutorizacaoApiTest` passava sozinho e falhava na suíte: o contexto Spring em cache guardava a porta de um WireMock
+  já parado. Corrigido com um único `WireMockServer` por JVM, resetado a cada teste.
+- SLF4J no use case quebrou o ArchUnit (trocado por `System.Logger`). `PSQLException` não compila (o driver é escopo
+  runtime), então a tradução usa só o `getConstraintName` do Hibernate.
+- Construtores errados das exceções da Central nos testes; `"x".repeat(65)` dentro de anotação; `assertThat` ambíguo
+  com `Optional` vindo de `tx.execute`: todos erros de compilação, corrigidos na hora.
+- Na T4.6, o helper `chamar` do `ApiTestBase` fazia parse JSON de qualquer corpo e quebrava com HTML/texto; agora só faz
+  parse quando o Content-Type é JSON.
+- `AppProperties.cors` ausente fazia a falha apontar para `cors`, não para `cors.allowedOrigins`. Resolvido com
+  `@DefaultValue` (o teste não foi afrouxado).
+
+**Feedback do humano no checkpoint:**
+**Pendências para a próxima fase:** Fase 5 (workers de envio e consulta, listener do `OperacaoSolicitada`), conforme
+`specs/tasks.md`.
