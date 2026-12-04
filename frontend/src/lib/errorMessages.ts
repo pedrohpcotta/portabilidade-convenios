@@ -38,7 +38,7 @@ export const MENSAGENS_MOTIVO_REJEICAO: Record<MotivoRejeicao, string> = {
 
 /** Motivos de inelegibilidade da agenda (CA-02.3), usados no tooltip. */
 export const MENSAGENS_INELEGIBILIDADE: Record<MotivoInelegibilidade, string> = {
-  EM_OPERACAO_LOCAL: 'Já está em uma operação de portabilidade em andamento.',
+  EM_OPERACAO_LOCAL: 'Já faz parte de uma operação de portabilidade nesta plataforma (em andamento ou concluída).',
   STATUS_NAO_ABERTA: 'A parcela não está aberta na Central (em portabilidade, portada ou liquidada).',
   DATA_PASSADA: 'A data de desconto já passou.',
 }
