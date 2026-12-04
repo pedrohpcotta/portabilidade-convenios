@@ -275,6 +275,7 @@ os 2 testes de timeout estouram o `assertTimeoutPreemptively`.
 **Tasks concluídas:** passo 0 (caminho novo + `clean verify`, `c3298ae`), plano em plan mode (aprovado com D30–D41; D42
 decidida pelo humano na T4.1) e T4.1 a T4.6, um commit por task (`abb055a` … `9b2a10b`).
 **Testes:** backend 519 (eram 358), central-mock 125, todos verdes. `./mvnw clean verify` na raiz: BUILD SUCCESS.
+**CI:** verde no push da fase (`511a6f6`), https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47256002622
 
 **Pedidos do humano para a fase e onde estão:**
 - `POST /operacoes` não chama o envio da Central: reconsulta a agenda (fora de transação), persiste `SOLICITADA` +
