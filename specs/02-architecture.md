@@ -127,6 +127,7 @@ spring-boot-starter-web, validation, actuator. Teste: spring-boot-starter-test.
 | date-fns | Formatação de datas pt-BR |
 | lucide-react | Ícones (padrão shadcn) |
 | **Teste:** vitest, @testing-library/react, @testing-library/user-event, msw, jsdom | Testes de componente com API mockada |
+| **Geração (dev):** openapi-typescript | Tipos TS gerados do `/v3/api-docs` (`npm run gen:api`, D52) |
 | **Dependências de ferramenta/transitivas:** typescript (~6.0), eslint + @eslint/js + typescript-eslint + eslint-plugin-react-hooks + eslint-plugin-react-refresh + globals, `@types/*`, @vitejs/plugin-react, @tailwindcss/vite, @testing-library/dom (peer do RTL), e as libs instaladas pelo `shadcn init` (preset radix-nova: shadcn, radix-ui, class-variance-authority, cn, tw-animate-css, @fontsource-variable/geist) | Vêm com o template Vite e com o shadcn/ui; aprovadas na revisão de kickoff. `cn` é o pacote oficial do shadcn que substitui clsx + tailwind-merge |
 
 ## Versões

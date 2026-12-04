@@ -91,6 +91,20 @@ Detalhe de implementação decidido pela IA: o status real do endpoint é mantid
 assinatura é válida sobre os bytes truncados, para que o defeito fique só no corpo. O truncamento saiu do handler de
 exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Teste escrito antes e visto falhando.
 
+### 2026-12-04 — Revisão da Fase 6 (frontend: base, opt-in e agenda)
+- **Origem:** o humano aprovou o `openapi-typescript` como devDependency e pediu o script `gen:api` com snapshot
+  versionado, tipos derivados sem redigitar DTOs, `errorMessages` com teste de cobertura do schema, a política de retry
+  do QueryClient, as query keys centralizadas e as fixtures do MSW copiadas do backend real. As lacunas abaixo foram
+  levantadas pela IA no plano da Fase 6 e aprovadas junto com ele.
+
+| # | Lacuna | Decisão |
+|---|---|---|
+| D52 | Tipos do frontend | `openapi-typescript` (dev) gera `src/api/schema.d.ts` a partir de `frontend/openapi.json`, snapshot versionado do `/v3/api-docs` (chaves ordenadas, sem `servers`). `npm run gen:api` atualiza o snapshot se o backend estiver no ar; `gen:api:check` (CI) regenera offline e exige diff vazio. `OpenApiSnapshotTest` no backend compara o documento servido com o snapshot. O pacote declara peer `typescript ^5`; um `overrides` no `package.json` faz ele usar o TS 6 do projeto (sem `--legacy-peer-deps`), e a geração foi conferida |
+| D53 | Nada `required` no OpenAPI | Customizer marca todas as propriedades dos schemas como `required` (o Jackson serializa todos os campos) e `null` no tipo só dos anuláveis, listados num mapa no `OpenApiConfig` (os records do domínio não podem ter anotação de Swagger). Teste com respostas reais: nulo não declarado quebra, e todo anulável declarado tem que aparecer nulo em alguma resposta |
+| D54 | `ErrorCode` e motivos de rejeição fora do schema | Schemas `ProblemDetail` (com `code` = enum `ErrorCode`) e `ErroDeCampo`, resposta `default` `application/problem+json` em toda operação, e `MotivoRejeicao` (só documentação; o campo segue `string`). A lista dos motivos está na spec 04 ("Motivos de rejeição vistos pelo backend") e um teste a confere contra o schema |
+| D55 | Erro de rede no cliente | `REDE_INDISPONIVEL` (status 0) existe só no frontend: `ApiErrorCode = ErrorCode \| 'REDE_INDISPONIVEL'` |
+| D56 | Fixtures do MSW | Capturadas do backend real por `frontend/scripts/capturar-fixtures.sh` e versionadas em `src/test/fixtures/`; os handlers só leem essas fixtures |
+
 ### 2026-12-04 — Revisão da Fase 5 (backend assíncrono)
 - **Origem:** o listener after-commit + @Async chamando o mesmo método do worker com SKIP LOCKED, a transação por
   operação com isolamento de falhas, a conclusão na mesma transação da carteira, a lista de testes (I-05, I-06, I-11..I-13,

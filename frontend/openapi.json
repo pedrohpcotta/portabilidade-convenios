@@ -1,0 +1,1192 @@
+{
+  "components": {
+    "schemas": {
+      "AgendaConsultada": {
+        "properties": {
+          "beneficiarioId": {
+            "type": "string"
+          },
+          "consultadaEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "parcelas": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelaAgenda"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "beneficiarioId",
+          "consultadaEm",
+          "parcelas"
+        ],
+        "type": "object"
+      },
+      "AutorizacaoRequest": {
+        "properties": {
+          "aceiteTermo": {
+            "type": "boolean"
+          },
+          "beneficiarioId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "convenioId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "aceiteTermo",
+          "beneficiarioId",
+          "convenioId"
+        ],
+        "type": "object"
+      },
+      "AutorizacaoResponse": {
+        "properties": {
+          "aceitoEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "autorizacaoCentralId": {
+            "type": "string"
+          },
+          "beneficiarioId": {
+            "type": "string"
+          },
+          "canal": {
+            "type": "string"
+          },
+          "convenioId": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "termoVersao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "aceitoEm",
+          "autorizacaoCentralId",
+          "beneficiarioId",
+          "canal",
+          "convenioId",
+          "id",
+          "termoVersao"
+        ],
+        "type": "object"
+      },
+      "CarteiraItemResponse": {
+        "properties": {
+          "contaRecebimento": {
+            "$ref": "#/components/schemas/ContaRecebimentoResponse"
+          },
+          "convenioId": {
+            "type": "string"
+          },
+          "dataDesconto": {
+            "format": "date",
+            "type": "string"
+          },
+          "incluidaEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "operacaoId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parcelaId": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "contaRecebimento",
+          "convenioId",
+          "dataDesconto",
+          "incluidaEm",
+          "operacaoId",
+          "parcelaId",
+          "valor"
+        ],
+        "type": "object"
+      },
+      "ContaRecebimentoRequest": {
+        "properties": {
+          "agencia": {
+            "pattern": "\\d{4}",
+            "type": "string"
+          },
+          "banco": {
+            "pattern": "\\d{3}",
+            "type": "string"
+          },
+          "conta": {
+            "pattern": "\\d{1,12}-\\d",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agencia",
+          "banco",
+          "conta"
+        ],
+        "type": "object"
+      },
+      "ContaRecebimentoResponse": {
+        "properties": {
+          "agencia": {
+            "type": "string"
+          },
+          "banco": {
+            "type": "string"
+          },
+          "contaMascarada": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agencia",
+          "banco",
+          "contaMascarada"
+        ],
+        "type": "object"
+      },
+      "Convenio": {
+        "properties": {
+          "convenioId": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "convenioId",
+          "nome"
+        ],
+        "type": "object"
+      },
+      "ErroDeCampo": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "type": "object"
+      },
+      "EventoResponse": {
+        "properties": {
+          "detalhe": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "ocorridoEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "origem": {
+            "enum": [
+              "USUARIO",
+              "SISTEMA",
+              "CENTRAL"
+            ],
+            "type": "string"
+          },
+          "statusAnterior": {
+            "enum": [
+              "SOLICITADA",
+              "PENDENTE",
+              "CONFIRMADA",
+              "CONCLUIDA",
+              "REJEITADA",
+              "FALHA_ENVIO",
+              "EXPIRADA",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statusNovo": {
+            "enum": [
+              "SOLICITADA",
+              "PENDENTE",
+              "CONFIRMADA",
+              "CONCLUIDA",
+              "REJEITADA",
+              "FALHA_ENVIO",
+              "EXPIRADA"
+            ],
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "OPERACAO_SOLICITADA",
+              "REQUISICAO_DUPLICADA_IGNORADA",
+              "ENVIO_TENTATIVA_FALHOU",
+              "ENVIO_ACEITO",
+              "ENVIO_FALHOU_DEFINITIVO",
+              "CONSULTA_FALHOU",
+              "OPERACAO_CONFIRMADA",
+              "OPERACAO_REJEITADA",
+              "CONTA_RECEBIMENTO_ATUALIZADA",
+              "OPERACAO_EXPIRADA",
+              "REENVIO_SOLICITADO",
+              "RECONSULTA_SOLICITADA"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "detalhe",
+          "id",
+          "ocorridoEm",
+          "origem",
+          "statusAnterior",
+          "statusNovo",
+          "tipo"
+        ],
+        "type": "object"
+      },
+      "MotivoRejeicao": {
+        "description": "Motivos conhecidos de motivoRejeicao (D54)",
+        "enum": [
+          "MARGEM_CONSIGNAVEL_INSUFICIENTE",
+          "PARCELA_LIQUIDADA_PELO_CEDENTE",
+          "DIVERGENCIA_DADOS_BANCARIOS",
+          "CEDENTE_NAO_ANUIU",
+          "PARCELA_INDISPONIVEL",
+          "ASSINATURA_OPERACAO_INVALIDA",
+          "IDEMPOTENCY_KEY_REUTILIZADA"
+        ],
+        "type": "string"
+      },
+      "OperacaoRequest": {
+        "properties": {
+          "beneficiarioId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "contaRecebimento": {
+            "$ref": "#/components/schemas/ContaRecebimentoRequest"
+          },
+          "parcelas": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 0,
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "beneficiarioId",
+          "contaRecebimento",
+          "parcelas"
+        ],
+        "type": "object"
+      },
+      "OperacaoResponse": {
+        "properties": {
+          "acoesDisponiveis": {
+            "items": {
+              "enum": [
+                "REENVIAR",
+                "RECONSULTAR"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "atualizadaEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "beneficiarioId": {
+            "type": "string"
+          },
+          "contaRecebimento": {
+            "$ref": "#/components/schemas/ContaRecebimentoResponse"
+          },
+          "credorCessionario": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoResponse"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "motivoRejeicao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parcelas": {
+            "items": {
+              "$ref": "#/components/schemas/ParcelaResponse"
+            },
+            "type": "array"
+          },
+          "protocolo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proximaTentativaEm": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "SOLICITADA",
+              "PENDENTE",
+              "CONFIRMADA",
+              "CONCLUIDA",
+              "REJEITADA",
+              "FALHA_ENVIO",
+              "EXPIRADA"
+            ],
+            "type": "string"
+          },
+          "statusExibicao": {
+            "enum": [
+              "PENDENTE",
+              "CONFIRMADA",
+              "REJEITADA",
+              "FALHA"
+            ],
+            "type": "string"
+          },
+          "tentativasConsulta": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tentativasEnvio": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "terminal": {
+            "type": "boolean"
+          },
+          "valorTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "acoesDisponiveis",
+          "atualizadaEm",
+          "beneficiarioId",
+          "contaRecebimento",
+          "credorCessionario",
+          "criadaEm",
+          "eventos",
+          "id",
+          "motivoRejeicao",
+          "parcelas",
+          "protocolo",
+          "proximaTentativaEm",
+          "status",
+          "statusExibicao",
+          "tentativasConsulta",
+          "tentativasEnvio",
+          "terminal",
+          "valorTotal"
+        ],
+        "type": "object"
+      },
+      "OperacaoResumoResponse": {
+        "properties": {
+          "atualizadaEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "beneficiarioId": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "protocolo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantidadeParcelas": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "SOLICITADA",
+              "PENDENTE",
+              "CONFIRMADA",
+              "CONCLUIDA",
+              "REJEITADA",
+              "FALHA_ENVIO",
+              "EXPIRADA"
+            ],
+            "type": "string"
+          },
+          "statusExibicao": {
+            "enum": [
+              "PENDENTE",
+              "CONFIRMADA",
+              "REJEITADA",
+              "FALHA"
+            ],
+            "type": "string"
+          },
+          "valorTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "atualizadaEm",
+          "beneficiarioId",
+          "criadaEm",
+          "id",
+          "protocolo",
+          "quantidadeParcelas",
+          "status",
+          "statusExibicao",
+          "valorTotal"
+        ],
+        "type": "object"
+      },
+      "PaginaResponse": {
+        "properties": {
+          "content": {
+            "items": {
+              "$ref": "#/components/schemas/OperacaoResumoResponse"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalElements": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "ParcelaAgenda": {
+        "properties": {
+          "convenioId": {
+            "type": "string"
+          },
+          "convenioNome": {
+            "type": "string"
+          },
+          "credorAtual": {
+            "type": "string"
+          },
+          "dataDesconto": {
+            "format": "date",
+            "type": "string"
+          },
+          "elegivel": {
+            "type": "boolean"
+          },
+          "motivoInelegibilidade": {
+            "enum": [
+              "EM_OPERACAO_LOCAL",
+              "STATUS_NAO_ABERTA",
+              "DATA_PASSADA",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parcelaId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ABERTA",
+              "EM_PORTABILIDADE",
+              "PORTADA",
+              "LIQUIDADA"
+            ],
+            "type": "string"
+          },
+          "valor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "convenioId",
+          "convenioNome",
+          "credorAtual",
+          "dataDesconto",
+          "elegivel",
+          "motivoInelegibilidade",
+          "parcelaId",
+          "status",
+          "valor"
+        ],
+        "type": "object"
+      },
+      "ParcelaResponse": {
+        "properties": {
+          "convenioId": {
+            "type": "string"
+          },
+          "dataDesconto": {
+            "format": "date",
+            "type": "string"
+          },
+          "parcelaId": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "convenioId",
+          "dataDesconto",
+          "parcelaId",
+          "valor"
+        ],
+        "type": "object"
+      },
+      "ProblemDetail": {
+        "description": "Erro da API (RFC 9457), spec 05 §Erros",
+        "properties": {
+          "code": {
+            "description": "Ausente nos erros do Spring MVC que não são da API (D40)",
+            "enum": [
+              "VALIDACAO",
+              "ACEITE_TERMO_OBRIGATORIO",
+              "IDEMPOTENCY_KEY_OBRIGATORIA",
+              "AUTORIZACAO_AUSENTE",
+              "OPERACAO_NAO_ENCONTRADA",
+              "PARCELA_EM_OUTRA_OPERACAO",
+              "ACAO_NAO_PERMITIDA",
+              "IDEMPOTENCY_KEY_REUTILIZADA",
+              "PARCELA_INELEGIVEL",
+              "PARCELAS_VAZIAS",
+              "PARCELA_DUPLICADA",
+              "CENTRAL_RESPOSTA_INVALIDA",
+              "CENTRAL_INDISPONIVEL",
+              "CENTRAL_TIMEOUT",
+              "ERRO_INTERNO"
+            ],
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "description": "Só em VALIDACAO; nunca traz o valor rejeitado",
+            "items": {
+              "$ref": "#/components/schemas/ErroDeCampo"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "correlationId"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Orquestra a portabilidade de parcelas consignadas junto à Central de Convênios. Erros em ProblemDetail (RFC 9457) com `code` e `correlationId`; POST /operacoes exige o header Idempotency-Key (UUID).",
+    "title": "Plataforma de Portabilidade de Convênios",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/autorizacoes": {
+      "get": {
+        "operationId": "listar_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "beneficiarioId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AutorizacaoResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Autorizações do beneficiário",
+        "tags": [
+          "Autorizações"
+        ]
+      },
+      "post": {
+        "operationId": "registrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutorizacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutorizacaoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Registra o opt-in na Central (201) ou devolve o existente (200)",
+        "tags": [
+          "Autorizações"
+        ]
+      }
+    },
+    "/api/v1/beneficiarios/{beneficiarioId}/agenda": {
+      "get": {
+        "operationId": "consultar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "beneficiarioId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaConsultada"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Agenda de descontos com elegibilidade (agenda da Central + reservas locais)",
+        "tags": [
+          "Agenda"
+        ]
+      }
+    },
+    "/api/v1/carteira": {
+      "get": {
+        "operationId": "listar_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "beneficiarioId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CarteiraItemResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Parcelas portadas do beneficiário, com a conta de recebimento mascarada",
+        "tags": [
+          "Carteira"
+        ]
+      }
+    },
+    "/api/v1/convenios": {
+      "get": {
+        "operationId": "listar_2",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Convenio"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Convênios da Central (cache de 10 min)",
+        "tags": [
+          "Convênios"
+        ]
+      }
+    },
+    "/api/v1/operacoes": {
+      "get": {
+        "operationId": "listar",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "beneficiarioId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "SOLICITADA",
+                  "PENDENTE",
+                  "CONFIRMADA",
+                  "CONCLUIDA",
+                  "REJEITADA",
+                  "FALHA_ENVIO",
+                  "EXPIRADA"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Painel de auditoria: filtro por beneficiário e status (vários), ordenado por criadaEm desc",
+        "tags": [
+          "Operações"
+        ]
+      },
+      "post": {
+        "operationId": "criar",
+        "parameters": [
+          {
+            "description": "UUID gerado pelo cliente uma vez por intenção de envio",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperacaoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Cria a operação (202) ou devolve a existente para a mesma Idempotency-Key (200)",
+        "tags": [
+          "Operações"
+        ]
+      }
+    },
+    "/api/v1/operacoes/{id}": {
+      "get": {
+        "operationId": "detalhar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperacaoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Detalhe da operação com a trilha de eventos",
+        "tags": [
+          "Operações"
+        ]
+      }
+    },
+    "/api/v1/operacoes/{id}/eventos": {
+      "get": {
+        "operationId": "eventos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventoResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Trilha de eventos da operação, em ordem cronológica",
+        "tags": [
+          "Operações"
+        ]
+      }
+    },
+    "/api/v1/operacoes/{id}/reconsulta": {
+      "post": {
+        "operationId": "reconsultar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperacaoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Reabre a consulta de status de uma operação EXPIRADA; 409 em outro status",
+        "tags": [
+          "Operações"
+        ]
+      }
+    },
+    "/api/v1/operacoes/{id}/reenvio": {
+      "post": {
+        "operationId": "reenviar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperacaoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Reenvia uma operação em FALHA_ENVIO (mesma Idempotency-Key na Central); 409 em outro status",
+        "tags": [
+          "Operações"
+        ]
+      }
+    }
+  }
+}

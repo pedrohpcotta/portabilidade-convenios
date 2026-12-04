@@ -41,6 +41,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run gen:api:check   # schema.d.ts em dia com o snapshot openapi.json (D52)
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

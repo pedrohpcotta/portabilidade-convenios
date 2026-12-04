@@ -62,6 +62,8 @@ Recebe as parcelas selecionadas via state da rota (sem state → redireciona par
 - Lista de parcelas portadas do beneficiário atual, com conta de recebimento mascarada e a data de inclusão.
 
 ## Camada de API (`src/api/client.ts`)
+- Tipos gerados do OpenAPI do backend (`npm run gen:api` → `src/api/schema.d.ts`, D52); `src/api/types.ts` só cria
+  aliases. Nenhum DTO é redigitado.
 - Wrapper de `fetch` que adiciona `X-Correlation-Id` (UUID por requisição) e `Content-Type`.
 - Erro HTTP → lança `ApiError { status, code, title, detail, correlationId, errors }`, lido do ProblemDetail.
 - Erro de rede (`TypeError`) → `ApiError { status: 0, code: 'REDE_INDISPONIVEL' }`.

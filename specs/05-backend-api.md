@@ -128,6 +128,10 @@ ciclo do worker). Outro status → 409 `ACAO_NAO_PERMITIDA`. Id inexistente → 
 }
 ```
 `errors` só aparece em `VALIDACAO` e nunca traz o valor rejeitado (pode ser dado bancário).
+O OpenAPI (`/v3/api-docs`) publica este formato como schema `ProblemDetail` (resposta `default` de toda operação), com
+`code` restrito ao catálogo abaixo, e o schema `MotivoRejeicao` com os valores conhecidos de `motivoRejeicao` (D54).
+Todos os campos das respostas são `required`; os que podem vir `null` são declarados com `null` no tipo (D53). O
+frontend gera os tipos desse documento (D52).
 Erros do próprio Spring MVC que não são da API (rota inexistente, método HTTP não suportado) mantêm o ProblemDetail
 padrão do Spring, acrescido de `correlationId`, sem `code` (D40).
 

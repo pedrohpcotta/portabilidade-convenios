@@ -162,6 +162,18 @@ Ao aceitar (202), o mock grava a operação `PENDENTE` com:
 Motivos de rejeição: `MARGEM_CONSIGNAVEL_INSUFICIENTE`, `PARCELA_LIQUIDADA_PELO_CEDENTE`,
 `DIVERGENCIA_DADOS_BANCARIOS`, `CEDENTE_NAO_ANUIU`.
 
+### Motivos de rejeição vistos pelo backend (D54)
+Valores que podem chegar em `motivoRejeicao` da operação no backend: os da consulta de status (acima) e os códigos 422
+do `POST /operacoes-portabilidade` que viram rejeição na fase ENVIO (D47). O backend publica esta lista no OpenAPI
+(schema `MotivoRejeicao`) e o frontend tem uma mensagem para cada um; um teste confere esta lista contra o schema.
+- `MARGEM_CONSIGNAVEL_INSUFICIENTE`
+- `PARCELA_LIQUIDADA_PELO_CEDENTE`
+- `DIVERGENCIA_DADOS_BANCARIOS`
+- `CEDENTE_NAO_ANUIU`
+- `PARCELA_INDISPONIVEL` (envio)
+- `ASSINATURA_OPERACAO_INVALIDA` (envio)
+- `IDEMPOTENCY_KEY_REUTILIZADA` (envio)
+
 ### Falhas aleatórias (`SimulacaoProperties`, padrão)
 
 | Propriedade | Padrão | Efeito |
