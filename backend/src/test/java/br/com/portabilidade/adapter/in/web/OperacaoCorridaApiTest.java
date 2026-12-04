@@ -56,6 +56,8 @@ class OperacaoCorridaApiTest extends OperacaoApiTestBase {
             pool.shutdownNow();
         }
 
+        assertThat(respostas).as("toda resposta é 200/202 (corpos: %s)", respostas.stream().map(Resposta::bruto).toList())
+                .extracting(Resposta::status).containsOnly(200, 202);
         assertThat(contar("operacao")).isEqualTo(1);
         String id = jdbc.queryForObject("select id::text from operacao", String.class);
         assertThat(respostas).extracting(r -> r.corpo().get("id").asText()).containsOnly(id);
@@ -88,6 +90,41 @@ class OperacaoCorridaApiTest extends OperacaoApiTestBase {
         assertThat(contar("operacao")).isEqualTo(1);
         assertThat(contarEventos("REQUISICAO_DUPLICADA_IGNORADA")).isEqualTo(1);
         assertThat(notificacoes.eventos()).hasSize(1);
+    }
+
+    /**
+     * I-03 determinístico, com a janela que o CI pegou (Fase 6): o vencedor faz commit entre a checagem da chave e a
+     * avaliação de elegibilidade do perdedor. As parcelas aparecem reservadas, mas pela própria operação desta chave:
+     * o resultado tem que ser o replay (200), não 422 PARCELA_INELEGIVEL.
+     */
+    @Test
+    void perdedorQueVeAsParcelasReservadasPeloVencedorDaMesmaChaveViraReplay() {
+        agendaPadrao();
+        String chave = novaChave();
+        Resposta vencedor = criar(chave, "PAR-1", "PAR-2");
+        doReturn(Optional.empty()).doCallRealMethod().when(operacoes).buscarPorIdempotencyKey(chave);
+
+        Resposta perdedor = criar(chave, "PAR-1", "PAR-2");
+
+        assertThat(perdedor.status()).as(perdedor.bruto()).isEqualTo(200);
+        assertThat(perdedor.header("Idempotent-Replayed")).isEqualTo("true");
+        assertThat(perdedor.corpo().get("id")).isEqualTo(vencedor.corpo().get("id"));
+        assertThat(contar("operacao")).isEqualTo(1);
+        assertThat(contarEventos("REQUISICAO_DUPLICADA_IGNORADA")).isEqualTo(1);
+    }
+
+    /** Mesma janela, outro payload com a mesma chave: continua 422 IDEMPOTENCY_KEY_REUTILIZADA (a chave manda). */
+    @Test
+    void perdedorQueVeAsParcelasReservadasComOutroPayloadRecebeChaveReutilizada() {
+        agendaPadrao();
+        String chave = novaChave();
+        criar(chave, "PAR-1", "PAR-2");
+        doReturn(Optional.empty()).doCallRealMethod().when(operacoes).buscarPorIdempotencyKey(chave);
+
+        Resposta perdedor = criar(chave, "PAR-1");
+
+        assertThat(perdedor.status()).as(perdedor.bruto()).isEqualTo(422);
+        assertThat(perdedor.corpo().get("code").asText()).isEqualTo("IDEMPOTENCY_KEY_REUTILIZADA");
     }
 
     /** I-03 determinístico, outro payload: a releitura encontra hash diferente → 422. */

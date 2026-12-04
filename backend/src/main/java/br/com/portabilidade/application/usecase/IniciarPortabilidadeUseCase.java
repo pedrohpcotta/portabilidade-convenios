@@ -75,7 +75,19 @@ public class IniciarPortabilidadeUseCase implements IniciarPortabilidade {
         }
 
         AvaliacaoAgenda.Avaliacao agenda = avaliacao.avaliar(s.beneficiarioId());
-        List<ParcelaOperacao> snapshot = validarElegibilidade(parcelaIds, agenda);
+        List<ParcelaOperacao> snapshot;
+        try {
+            snapshot = validarElegibilidade(parcelaIds, agenda);
+        } catch (ParcelaEmOutraOperacaoException e) {
+            // Corrida da I-03: o vencedor com esta mesma chave pode ter feito commit depois da checagem acima, e as
+            // parcelas aparecem reservadas por ele. A chave manda (D33): se a operação dela existe agora, é replay.
+            if (operacoes.buscarPorIdempotencyKey(chave).isPresent()) {
+                log.log(System.Logger.Level.INFO, "Corrida na Idempotency-Key {0}: parcelas reservadas pelo vencedor",
+                        chave);
+                return replay(chave, hash);
+            }
+            throw e;
+        }
 
         UUID id = UUID.randomUUID();
         try {

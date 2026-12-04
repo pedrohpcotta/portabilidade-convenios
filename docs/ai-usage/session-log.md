@@ -509,6 +509,19 @@ toast e "Ver agenda", agenda real com total correto (2 parcelas, R$ 619,07), too
 - `setState` dentro de `useEffect` no campo do header (lint): trocado por `key` no componente.
 - Espaço não separável literal em dois testes (lint `no-irregular-whitespace`): trocado por ` `.
 
+**Bug da Fase 4 achado pelo CI desta fase:** o push da Fase 6 quebrou no `OperacaoCorridaApiTest` (I-03, 10 POSTs
+concorrentes com a mesma chave). Uma das respostas veio sem `id`. Não rodei o CI de novo esperando passar; fui atrás da
+corrida:
+- o perdedor checava a chave, o vencedor fazia commit nesse meio-tempo (a janela inclui a chamada da agenda à Central),
+  e a avaliação de elegibilidade via as parcelas reservadas pelo vencedor e respondia **409
+  `PARCELA_EM_OUTRA_OPERACAO`** em vez do replay;
+- o teste determinístico da I-03 escondia o caminho, porque mockava também `parcelasReservadas` como vazio.
+
+Dois testes novos reproduzem a janela sem esse mock e foram vistos vermelhos (409 em vez de 200 e de 422). Correção: se a
+validação recusar por parcela em outra operação, o use case confere a chave de novo e, se a operação dela já existe,
+segue para o replay (hash igual → 200, diferente → 422). O teste da corrida real também passou a mostrar os corpos quando
+alguma resposta não é 200/202.
+
 **Dívidas registradas:**
 - Bundle de 419 kB num chunk só (aviso do Vite acima de 500 kB minificado sem gzip); code-splitting por rota fica para
   depois.
