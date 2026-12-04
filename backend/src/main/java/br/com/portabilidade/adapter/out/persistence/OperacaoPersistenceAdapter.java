@@ -1,5 +1,7 @@
 package br.com.portabilidade.adapter.out.persistence;
 
+import br.com.portabilidade.application.port.in.FiltroOperacoes;
+import br.com.portabilidade.application.port.in.Pagina;
 import br.com.portabilidade.application.port.out.OperacaoRepositoryPort;
 import br.com.portabilidade.domain.operacao.DadosOperacao;
 import br.com.portabilidade.domain.operacao.Operacao;
@@ -12,6 +14,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -69,6 +75,22 @@ class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
     public List<Operacao> buscarVencidasParaProcessar(StatusOperacao status, Instant agora, int limite) {
         return repository.findVencidasForUpdateSkipLocked(status.name(), agora, limite).stream()
                 .map(OperacaoMapper::paraDominio).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Pagina<Operacao> listar(FiltroOperacoes filtro, int pagina, int tamanho) {
+        Specification<OperacaoEntity> spec = (raiz, consulta, cb) -> cb.conjunction();
+        if (filtro.beneficiarioId() != null) {
+            spec = spec.and((raiz, consulta, cb) -> cb.equal(raiz.get("beneficiarioId"), filtro.beneficiarioId()));
+        }
+        if (!filtro.status().isEmpty()) {
+            spec = spec.and((raiz, consulta, cb) -> raiz.get("status").in(filtro.status()));
+        }
+        Page<OperacaoEntity> page = repository.findAll(spec, PageRequest.of(pagina, tamanho,
+                Sort.by(Sort.Order.desc("criadaEm"), Sort.Order.desc("id"))));
+        return new Pagina<>(page.getContent().stream().map(OperacaoMapper::paraDominio).toList(), pagina, tamanho,
+                page.getTotalElements(), page.getTotalPages());
     }
 
     @Override

@@ -1,5 +1,7 @@
 package br.com.portabilidade.application.port.out;
 
+import br.com.portabilidade.application.port.in.FiltroOperacoes;
+import br.com.portabilidade.application.port.in.Pagina;
 import br.com.portabilidade.domain.operacao.Operacao;
 import br.com.portabilidade.domain.operacao.StatusOperacao;
 import java.time.Instant;
@@ -24,6 +26,9 @@ public interface OperacaoRepositoryPort {
      * Linhas travadas por outra transação são puladas, nunca esperadas (06 §2).
      */
     List<Operacao> buscarVencidasParaProcessar(StatusOperacao status, Instant agora, int limite);
+
+    /** Painel (RF-08): filtro opcional, ordenado por {@code criadaEm} desc e {@code id} desc (D38). */
+    Pagina<Operacao> listar(FiltroOperacoes filtro, int pagina, int tamanho);
 
     /** Dentre {@code parcelaIds}, as reservadas por alguma operação ativa (status != REJEITADA, CA-02.3). */
     Set<String> parcelasReservadas(Collection<String> parcelaIds);

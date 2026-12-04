@@ -1,5 +1,7 @@
 package br.com.portabilidade.support;
 
+import br.com.portabilidade.application.port.in.FiltroOperacoes;
+import br.com.portabilidade.application.port.in.Pagina;
 import br.com.portabilidade.application.port.out.OperacaoRepositoryPort;
 import br.com.portabilidade.application.port.out.UnicidadeVioladaException;
 import br.com.portabilidade.domain.operacao.Operacao;
@@ -55,6 +57,17 @@ public final class FakeOperacoes implements OperacaoRepositoryPort {
     @Override
     public Optional<Operacao> buscarPorIdParaAtualizar(UUID id) {
         return buscarPorId(id);
+    }
+
+    @Override
+    public Pagina<Operacao> listar(FiltroOperacoes filtro, int pagina, int tamanho) {
+        List<Operacao> filtradas = porId.values().stream()
+                .filter(o -> filtro.beneficiarioId() == null || filtro.beneficiarioId().equals(o.dados().beneficiarioId()))
+                .filter(o -> filtro.status().isEmpty() || filtro.status().contains(o.status()))
+                .sorted(java.util.Comparator.comparing((Operacao o) -> o.dados().criadaEm()).reversed())
+                .toList();
+        List<Operacao> pag = filtradas.stream().skip((long) pagina * tamanho).limit(tamanho).toList();
+        return new Pagina<>(pag, pagina, tamanho, filtradas.size(), (filtradas.size() + tamanho - 1) / tamanho);
     }
 
     @Override

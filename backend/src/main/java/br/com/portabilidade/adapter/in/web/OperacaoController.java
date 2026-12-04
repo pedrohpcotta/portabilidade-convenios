@@ -1,9 +1,12 @@
 package br.com.portabilidade.adapter.in.web;
 
+import br.com.portabilidade.application.port.in.ConsultarOperacoes;
+import br.com.portabilidade.application.port.in.FiltroOperacoes;
 import br.com.portabilidade.application.port.in.IniciarPortabilidade;
 import br.com.portabilidade.application.port.in.IniciarPortabilidade.ResultadoSolicitacao;
 import br.com.portabilidade.application.port.in.IniciarPortabilidade.SolicitacaoPortabilidade;
 import br.com.portabilidade.domain.operacao.ContaRecebimento;
+import br.com.portabilidade.domain.operacao.StatusOperacao;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,12 +19,17 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** RF-03..RF-05, RF-08 (05 §Operações). */
@@ -34,10 +42,13 @@ class OperacaoController {
     static final String IDEMPOTENT_REPLAYED = "Idempotent-Replayed";
 
     private final IniciarPortabilidade iniciarPortabilidade;
+    private final ConsultarOperacoes consultarOperacoes;
     private final Validator validator;
 
-    OperacaoController(IniciarPortabilidade iniciarPortabilidade, Validator validator) {
+    OperacaoController(IniciarPortabilidade iniciarPortabilidade, ConsultarOperacoes consultarOperacoes,
+                       Validator validator) {
         this.iniciarPortabilidade = iniciarPortabilidade;
+        this.consultarOperacoes = consultarOperacoes;
         this.validator = validator;
     }
 
@@ -83,5 +94,29 @@ class OperacaoController {
             builder.header(IDEMPOTENT_REPLAYED, "true");
         }
         return builder.body(resposta);
+    }
+
+    @GetMapping
+    @Operation(summary = "Painel de auditoria: filtro por beneficiário e status (vários), ordenado por criadaEm desc")
+    OperacaoResumoResponse.PaginaResponse listar(
+            @RequestParam(required = false) String beneficiarioId,
+            @RequestParam(required = false) List<StatusOperacao> status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + ConsultarOperacoes.TAMANHO_PADRAO) int size) {
+        FiltroOperacoes filtro = new FiltroOperacoes(beneficiarioId == null || beneficiarioId.isBlank()
+                ? null : beneficiarioId, status == null ? Set.of() : Set.copyOf(status));
+        return OperacaoResumoResponse.PaginaResponse.de(consultarOperacoes.listar(filtro, page, size));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Detalhe da operação com a trilha de eventos")
+    OperacaoResponse detalhar(@PathVariable UUID id) {
+        return OperacaoResponse.de(consultarOperacoes.detalhar(id));
+    }
+
+    @GetMapping("/{id}/eventos")
+    @Operation(summary = "Trilha de eventos da operação, em ordem cronológica")
+    List<OperacaoResponse.EventoResponse> eventos(@PathVariable UUID id) {
+        return consultarOperacoes.eventos(id).stream().map(OperacaoResponse.EventoResponse::de).toList();
     }
 }

@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -83,6 +84,7 @@ class OperacaoEntity {
 
     @OneToMany(mappedBy = "operacao", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id.parcelaId")
+    @BatchSize(size = 100) // painel: carrega as parcelas da página em lote, sem N+1
     List<OperacaoParcelaEntity> parcelas = new ArrayList<>();
 
     protected OperacaoEntity() {

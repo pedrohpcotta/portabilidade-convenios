@@ -68,7 +68,9 @@ estiver fora do ar nesse momento, responde 503 e **não cria** a operação; o u
   "criadaEm": "...", "atualizadaEm": "..." }],
   "page": 0, "size": 20, "totalElements": 1, "totalPages": 1 }
 ```
-`status` aceita múltiplos valores (`status=PENDENTE&status=SOLICITADA`).
+`status` aceita múltiplos valores (`status=PENDENTE&status=SOLICITADA`). Todos os filtros são opcionais.
+Ordenação fixa por `criadaEm` desc (desempate por `id` desc). `size` padrão 20, máximo 100; `page >= 0`. Fora disso,
+ou `status` desconhecido → 400 `VALIDACAO` com o parâmetro em `errors[].field` (D38).
 
 ### `GET /operacoes/{id}`
 → 200 `OperacaoResponse`:
