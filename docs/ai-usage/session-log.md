@@ -614,3 +614,90 @@ refletir a regra. D66 substituída: credor cessionário passa a vir de um endpoi
 de configuração."
 **Pendências para a próxima fase:** revisão independente do backend (quando o arquivo chegar); Fase 8 (empacotamento e
 documentação).
+
+### Fase 8 — Empacotamento e documentação · 2026-12-04
+**Contexto:** Checkpoint 7 aprovado, com D67 aprovada (spec 07 atualizada) e D66 substituída por um endpoint do
+backend. A fase foi planejada em plan mode (D68–D73 aprovadas com o plano). A revisão independente do backend
+(`docs/ai-usage/reviews/revisao-backend-fase5.md`) continua fora do repositório.
+
+**Tasks concluídas (um commit cada):**
+- T8.0: `GET /api/v1/configuracao` (D68), "Beneficiário atual" no detalhe (D69), spec 07 com a D67;
+- T8.2 antes da T8.1: o smoke é o teste do empacotamento;
+- T8.1: Dockerfiles e compose;
+- T8.3 e T8.4: README e resultados do harness;
+- T8.5: simulação do avaliador.
+
+**Testes:** backend 578 (eram 575: `ConfiguracaoApiTest` ×2, `UseCaseConfigTest`); central-mock 125; frontend 138
+(eram 134). Vistos vermelhos antes da implementação:
+- `ConfiguracaoApiTest`, por asserção (esqueleto devolvendo vazio);
+- os três testes novos do front (credor do endpoint, versão do termo, beneficiário no detalhe);
+- `UseCaseConfigTest`;
+- o smoke, com a stack fora (exit 1 e mensagem clara).
+
+**Pedidos do humano e onde estão:**
+- Endpoint de configuração com teste, OpenAPI, snapshot e tipos regenerados; a variável de ambiente sai:
+  - `ConfiguracaoController` e o port `ConsultarConfiguracao`;
+  - `OpenApiDocumentacaoApiTest` passou a conferir o schema;
+  - `frontend/openapi.json` e `schema.d.ts` regenerados com o backend no ar;
+  - `useConfiguracao`; sai `lib/config.ts`.
+- Spec 05 e decisions-log no mesmo commit.
+- "Beneficiário atual" no detalhe: a página grava `?beneficiarioId` da operação com `replace` e não sobrescreve um
+  beneficiário que já está na URL (D69).
+- Spec 07: regra da D67 e origem do credor.
+- Dockerfiles multi-stage não-root:
+  - Temurin 21 JRE com uid 10001;
+  - `nginx-unprivileged` com fallback para `index.html`;
+  - `.dockerignore` na raiz e no front.
+- Compose:
+  - healthcheck nos quatro serviços e `depends_on: service_healthy`;
+  - portas via `.env` (padrão 5432/8080/8081/3000);
+  - HMAC único por âncora YAML (D70);
+  - `VITE_API_URL` no build e CORS com a porta do front (D71).
+- `scripts/smoke.sh`: reset do mock no início e na saída, falhas aleatórias desligadas durante o teste (D72), feliz até
+  `CONCLUIDA` (com a parcela na carteira) e `REJ` até `REJEITADA`, PASS/FAIL por passo e exit code.
+- README com todas as seções pedidas; screenshots do detalhe capturadas com Chrome headless contra o compose
+  (`docs/img/`).
+- `docs/ai-usage/README.md` §Resultados com números conferidos.
+
+**Problemas/erros da IA e correções:**
+- **Bug real achado pelo smoke contra o compose:** o backend não subia no contêiner, porque `RandomGenerator.getDefault()`
+  (L32X64MixRandom) fica no módulo `jdk.random`, que a JRE 21 da imagem não tem. Os testes locais não pegavam: no JDK 25
+  local o algoritmo já está em `java.base`. Meu primeiro teste de regressão (checar o módulo do gerador) passou
+  localmente pelo mesmo motivo; troquei por um teste independente da versão (o bean é `java.util.Random`, de
+  `java.base` e thread-safe), visto vermelho, e só então a correção.
+- **Healthcheck do front `unhealthy`:** o `wget localhost` resolvia para `::1`, e o nginx escutava só IPv4. O
+  healthcheck passou a usar `127.0.0.1`, e o nginx ganhou `listen [::]:8080`.
+- **Prettier com o glob largo de novo:** reformatou `client.test.ts`, `AgendaPage.test.tsx` e o `schema.d.ts` gerado, e
+  mudou linhas existentes de dois arquivos. Restaurei tudo antes do commit (o `schema.d.ts` regenerado pelo script).
+- **Teste existente ajustado:** o teste do credor na tela 3 passou de `getByText` a `findByText`, porque o valor agora
+  chega por requisição. A asserção é a mesma (`NOVA-CREDORA-SA`).
+- **Comando bloqueado:** um comando com vários heredocs num loop foi barrado pelo verificador de remoção (não apagava
+  nada). Os arquivos foram escritos um a um.
+- **Checagem de caminhos do README:** a primeira versão usava `ls` com três extensões e acusou falta em tudo (o `ls`
+  falha se qualquer argumento não existe). Refeita com `test -e`; todos os caminhos citados existem.
+
+**Simulação do avaliador (T8.5), com só o README:**
+- **Clone:** pelo alias SSH o clone foi recusado, porque o agente SSH ofereceu primeiro a chave de outra conta do GitHub
+  (o push anterior tinha passado). Não mexi na configuração SSH do usuário: clonei por HTTPS com a credencial do `gh`,
+  no mesmo commit do `origin/main` (`f565ba8`), sem `.env`, `target/` ou `node_modules`.
+- **Desvio único (D73):** `COMPOSE_PROJECT_NAME=portabilidade-avaliacao`, para não reutilizar o volume de dev
+  (`name: portabilidade` é fixo). Os jars e o compose de dev foram parados antes, sem apagar volume. O cache de build do
+  Docker desta máquina foi reaproveitado, então o tempo de build medido aqui não é o de uma máquina nova.
+- `docker compose up --build` com os padrões falhou, como esperado, porque a 5432 é de outro projeto:
+  `Bind for 0.0.0.0:5432 failed: port is already allocated`.
+- Seguindo "Porta ocupada?" (`cp .env.example .env`, `POSTGRES_PORT=55432`), o compose subiu com os quatro serviços
+  `healthy`. `scripts/smoke.sh` deu **SMOKE PASS (13 passos)**, exit 0. `/auditoria` direto pelo nginx, `/configuracao`
+  e Swagger responderam 200. Depois, `down -v` só do projeto de avaliação.
+- **Ajustes no README a partir da simulação:**
+  - o tempo real do primeiro build (5 a 10 min, não "alguns minutos");
+  - a opção `up --build -d --wait`;
+  - a mensagem exata do erro de porta ocupada, para o avaliador reconhecer o caso.
+
+**Dívidas registradas:**
+- Imagens Java com ~520–590 MB (JRE Ubuntu completa). Um runtime com `jlink` reduziria, ao custo de lidar justamente
+  com módulos como o `jdk.random`.
+- Revisão independente do backend ainda não tratada (arquivo ausente).
+- O alias SSH `github-personal` depende da ordem das chaves no agente; vale um `IdentitiesOnly yes` (decisão do humano).
+
+**Feedback do humano no checkpoint:**
+**Pendências:** revisão independente do backend (quando o arquivo chegar). Fase 9 (extras) só com aprovação.

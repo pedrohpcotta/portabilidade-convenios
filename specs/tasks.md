@@ -104,7 +104,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T8.2 `scripts/smoke.sh`: fluxo feliz + REJ contra o compose (curl + jq), terminando em CONCLUIDA/REJEITADA.
 - [x] T8.3 `README.md` com: execução (compose e local, módulo a módulo; os testes do backend exigem Docker por causa do Testcontainers), arquitetura (diagrama), decisões (links das ADRs), bibliotecas e justificativas, simulação da Central (taxas, prefixos, admin), trade-offs, o que faria com mais tempo, roteiro de demo e uso de IA (link para `docs/ai-usage/`).
 - [x] T8.4 Revisar `docs/ai-usage/` (session-log completo, decisions-log, métricas: nº de testes, cobertura se houver).
-- [ ] T8.5 Rodar tudo do zero num clone limpo seguindo só o README.
+- [x] T8.5 Rodar tudo do zero num clone limpo seguindo só o README.
 
 **✅ Checkpoint 8 (entrega):** `docker compose up --build` + `scripts/smoke.sh` verdes num clone limpo.
 

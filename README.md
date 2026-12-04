@@ -34,7 +34,10 @@ de forma assíncrona, idempotente e assinada com HMAC, e cada passo fica numa tr
 ```bash
 docker compose up --build
 ```
-O primeiro build baixa as dependências Maven e npm (alguns minutos); os seguintes usam o cache.
+O primeiro build baixa as dependências Maven e npm e leva de **5 a 10 minutos** (só o download do Maven levou ~7 min
+na simulação do avaliador); os seguintes usam o cache. Para subir em segundo plano e só voltar ao terminal quando tudo
+estiver saudável: `docker compose up --build -d --wait`.
+
 Quando os quatro serviços estiverem `healthy` (`docker compose ps`):
 
 | Serviço | Endereço |
@@ -51,7 +54,8 @@ scripts/smoke.sh        # imprime PASS/FAIL por passo; exit code 0 só se tudo p
 Para parar: `docker compose down` (os dados do Postgres ficam no volume; `docker compose down -v` apaga).
 
 #### Porta ocupada?
-Se a porta 5432 (ou 8080, 8081, 3000) já estiver em uso, por exemplo por outro Postgres local:
+Se a porta 5432 (ou 8080, 8081, 3000) já estiver em uso, por exemplo por outro Postgres local, o compose para com
+`Bind for 0.0.0.0:5432 failed: port is already allocated`. Nesse caso:
 ```bash
 cp .env.example .env
 # edite .env e troque a porta, ex.: POSTGRES_PORT=55432 (ou BACKEND_PORT, CENTRAL_MOCK_PORT, FRONTEND_PORT)
