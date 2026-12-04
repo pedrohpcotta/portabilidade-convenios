@@ -23,28 +23,56 @@
 
 `ParcelaOperacao`: `parcelaId`, `convenioId`, `valor`, `dataDesconto` (snapshot da agenda no momento da solicitação).
 
-### Comportamento (métodos do agregado — retornam o `EventoOperacao` gerado)
-- `static Operacao solicitar(...)` → status `SOLICITADA`, evento `OPERACAO_SOLICITADA`, `proximaTentativaEm = agora`.
-- `registrarFalhaEnvio(erro, retentavel, proximaTentativa)` → mantém `SOLICITADA` (evento `ENVIO_TENTATIVA_FALHOU`)
-  ou vai para `FALHA_ENVIO` (evento `ENVIO_FALHOU_DEFINITIVO`) se não retentável ou tentativas esgotadas.
-- `aceitarProtocolo(protocolo, agora, limites)` → `PENDENTE`, `prazoConsultaAte = agora + limites.prazoMaximo()`, evento `ENVIO_ACEITO`.
-- `rejeitar(motivo, origem)` → `REJEITADA`, evento `OPERACAO_REJEITADA`.
-- `registrarConsultaPendente(proxima, agora, limites)` → incrementa `tentativasConsulta` e **verifica os limites**:
-  se `tentativasConsulta >= limites.maxTentativas()` **ou** `agora > prazoConsultaAte` → `EXPIRADA` com evento `OPERACAO_EXPIRADA`;
-  senão, atualiza `proximaTentativaEm` e segue **sem evento** (evita ruído).
-- `registrarFalhaConsulta(erro, proxima, agora, limites)` → incrementa `tentativasConsulta`, evento `CONSULTA_FALHOU`; aplica a mesma
-  verificação de limites → `EXPIRADA` (evento `OPERACAO_EXPIRADA`) se estourou.
-- `confirmar()` → `CONFIRMADA`, evento `OPERACAO_CONFIRMADA`.
-- `concluir()` → `CONCLUIDA`, evento `CONTA_RECEBIMENTO_ATUALIZADA`.
-- `reenviar()` → de `FALHA_ENVIO` para `SOLICITADA`, zera `tentativasEnvio`, evento `REENVIO_SOLICITADO`.
-- `reconsultar(agora, limites)` → de `EXPIRADA` para `PENDENTE`, zera `tentativasConsulta`, `prazoConsultaAte = agora + limites.prazoMaximo()`, evento `RECONSULTA_SOLICITADA`.
+### Comportamento (métodos do agregado — retornam `List<EventoOperacao>`) (D15–D19)
+Todo método de comportamento retorna a lista **imutável** dos eventos gerados (possivelmente vazia) e recebe `Instant agora`
+(do `Clock` da `application`), usado em `ocorridoEm` e `atualizadaEm`. O domínio não lê configuração nem relógio.
 
-**`LimitesConsulta`** (record em `domain/operacao`): `maxTentativas` (int > 0) + `prazoMaximo` (`Duration` > 0), montado
-pela `application` a partir de `app.consulta.max-tentativas` / `app.consulta.prazo-maximo`. O domínio não lê
-configuração nem relógio: `agora` (do `Clock`) e `LimitesConsulta` chegam por parâmetro. `prazoMaximo` define
-`prazoConsultaAte` ao entrar em `PENDENTE` (`aceitarProtocolo`, `reconsultar`); `maxTentativas` e `prazoConsultaAte`
-são os limites verificados em `registrarConsultaPendente` e `registrarFalhaConsulta`, que retornam os eventos gerados
-(lista possivelmente vazia).
+```java
+static OperacaoCriada solicitar(UUID id, String idempotencyKey, String requestHash, String beneficiarioId,
+        List<ParcelaOperacao> parcelas, String credorCessionario, ContaRecebimento conta, Instant agora)
+List<EventoOperacao> registrarRequisicaoDuplicada(String idempotencyKey, Instant agora)
+List<EventoOperacao> registrarFalhaEnvio(ErroIntegracao erro, boolean retentavel, Instant proximaTentativa,
+        Instant agora, LimitesEnvio limites)
+List<EventoOperacao> aceitarProtocolo(String protocolo, boolean replay, Instant proximaConsulta,
+        Instant agora, LimitesConsulta limites)
+List<EventoOperacao> rejeitar(String motivo, FaseRejeicao fase, int httpStatus, Instant agora)
+List<EventoOperacao> registrarConsultaPendente(Instant proxima, Instant agora, LimitesConsulta limites)
+List<EventoOperacao> registrarFalhaConsulta(ErroIntegracao erro, Instant proxima, Instant agora, LimitesConsulta limites)
+List<EventoOperacao> confirmar(Instant agora)
+List<EventoOperacao> concluir(Instant agora)
+List<EventoOperacao> reenviar(Instant agora)
+List<EventoOperacao> reconsultar(Instant agora, LimitesConsulta limites)
+static Operacao reconstituir(...)   // só para a persistência; não gera evento
+```
+
+- `solicitar` → status `SOLICITADA`, `proximaTentativaEm = agora`; devolve `record OperacaoCriada(Operacao operacao,
+  List<EventoOperacao> eventos)` com `[OPERACAO_SOLICITADA]`.
+- `registrarRequisicaoDuplicada` → qualquer status, sem transição, `[REQUISICAO_DUPLICADA_IGNORADA]` (D18).
+- `registrarFalhaEnvio` → só em `SOLICITADA`; incrementa `tentativasEnvio`. Se retentável **e**
+  `tentativasEnvio < limites.maxTentativas()` → mantém `SOLICITADA`, `proximaTentativaEm = proximaTentativa`,
+  `[ENVIO_TENTATIVA_FALHOU]`; senão → `FALHA_ENVIO`, `[ENVIO_FALHOU_DEFINITIVO]` (com max 6, a 6ª falha é definitiva).
+- `aceitarProtocolo` → `PENDENTE`, `prazoConsultaAte = agora + limites.prazoMaximo()`, `proximaTentativaEm = proximaConsulta`,
+  `[ENVIO_ACEITO]` (detalhe com `protocolo` e `replay`).
+- `rejeitar` → de `SOLICITADA` ou `PENDENTE` para `REJEITADA`, `[OPERACAO_REJEITADA]` com origem `CENTRAL` e detalhe
+  `httpStatus`, `motivoRejeicao`, `fase` (`FaseRejeicao`: `ENVIO`/`CONSULTA`).
+- `registrarConsultaPendente` → só em `PENDENTE`; incrementa `tentativasConsulta` e **verifica os limites**: se
+  `tentativasConsulta >= limites.maxTentativas()` **ou** `agora > prazoConsultaAte` → `EXPIRADA`, `[OPERACAO_EXPIRADA]`;
+  senão, atualiza `proximaTentativaEm` e devolve `[]` (evita ruído).
+- `registrarFalhaConsulta` → só em `PENDENTE`; incrementa `tentativasConsulta`, `[CONSULTA_FALHOU]`, e aplica a mesma
+  verificação de limites → `[CONSULTA_FALHOU, OPERACAO_EXPIRADA]` se estourou.
+- `confirmar` → `CONFIRMADA`, `[OPERACAO_CONFIRMADA]`. `concluir` → `CONCLUIDA`, `[CONTA_RECEBIMENTO_ATUALIZADA]`.
+- `reenviar` → de `FALHA_ENVIO` para `SOLICITADA`, zera `tentativasEnvio`, `proximaTentativaEm = agora`, `[REENVIO_SOLICITADO]`.
+- `reconsultar` → de `EXPIRADA` para `PENDENTE`, zera `tentativasConsulta`, `prazoConsultaAte = agora + limites.prazoMaximo()`,
+  `proximaTentativaEm = agora`, `[RECONSULTA_SOLICITADA]`.
+- `proximaTentativaEm = null` nos status sem worker: `CONFIRMADA`, `CONCLUIDA`, `REJEITADA`, `FALHA_ENVIO`, `EXPIRADA`.
+- Método chamado em status não permitido (transição ou não) → `TransicaoInvalidaException`. Toda validação acontece
+  **antes** de qualquer mutação: o estado fica intacto (D19).
+
+**Value objects de apoio** (records em `domain/operacao`): `LimitesConsulta(maxTentativas > 0, prazoMaximo > 0)` e
+`LimitesEnvio(maxTentativas > 0)`, montados pela `application` a partir de `app.consulta.*` / `app.envio.max-tentativas`;
+`ErroIntegracao(tipo, httpStatus?, mensagem)`; `FaseRejeicao {ENVIO, CONSULTA}`;
+`EventoOperacao(tipo, statusAnterior?, statusNovo, origem, detalhe, ocorridoEm)`, com `detalhe` = `Map<String, Object>`
+imutável e ordenado (o adapter de persistência serializa para `jsonb`; o domínio não conhece Jackson).
 
 Toda mudança de status passa por um único método privado `transicionar(novo)` que valida contra
 `StatusOperacao.podeTransicionarPara(novo)` e lança `TransicaoInvalidaException` caso contrário.
@@ -68,6 +96,9 @@ stateDiagram-v2
   REJEITADA --> [*]
 ```
 
+> O laço `SOLICITADA → SOLICITADA` do diagrama **não é uma transição**: é o evento `ENVIO_TENTATIVA_FALHOU` sem mudança de
+> status. A diagonal da tabela abaixo é proibida em `podeTransicionarPara` (D20).
+
 **Transições permitidas (fonte única — enum `StatusOperacao`):**
 
 | De \ Para | SOLICITADA | PENDENTE | CONFIRMADA | CONCLUIDA | REJEITADA | FALHA_ENVIO | EXPIRADA |
@@ -85,6 +116,7 @@ Terminais: `CONCLUIDA`, `REJEITADA`. "Terminais para polling da UI": também `FA
 
 **Reserva de parcelas:** parcelas ficam reservadas (`ativa = true`) em todos os status, exceto `REJEITADA`.
 Ao rejeitar, `ativa = false` na mesma transação.
+`ativa` é derivada do status (`status != REJEITADA`) pelo mapper de persistência; o domínio não guarda o campo (D21).
 
 ## Eventos (`TipoEvento`)
 

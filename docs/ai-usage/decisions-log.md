@@ -85,6 +85,21 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 **Checkpoint 1:** I1, I2, I4, I5 e I6 aprovadas pelo humano. I3 alterada (ver a linha acima), com teste escrito antes e
 visto falhando.
 
+### 2026-12-03 — Revisão da Fase 2 (backend: domínio e persistência)
+- **Origem:** D15 e D16 (parte) vieram de pedido do humano no Checkpoint 1 (todo método retornando
+  `List<EventoOperacao>`, assinaturas com `LimitesConsulta` e `agora`). As demais lacunas foram levantadas pela IA no plano
+  da Fase 2 e aprovadas pelo humano junto com o plano.
+
+| # | Lacuna / conflito na spec 03 | Decisão |
+|---|---|---|
+| D15 | "Retornam o `EventoOperacao` gerado" × lista só nos métodos de consulta | Todo método retorna `List<EventoOperacao>` imutável (possivelmente vazia); `solicitar` devolve `OperacaoCriada(operacao, eventos)` |
+| D16 | Domínio sem relógio, mas eventos e `atualizadaEm` precisam de instante; U-03 precisa do máximo de envio | `Instant agora` em todo método; novo `LimitesEnvio(maxTentativas)`, simétrico a `LimitesConsulta` |
+| D17 | Detalhes de evento sem parâmetro (`replay`, `fase`, `httpStatus`, erro) | `ErroIntegracao`; `aceitarProtocolo(protocolo, replay, proximaConsulta, agora, limites)`; `rejeitar(motivo, FaseRejeicao, httpStatus, agora)` com origem sempre CENTRAL; `detalhe` = `Map` serializado pelo adapter |
+| D18 | `REQUISICAO_DUPLICADA_IGNORADA` sem método | `registrarRequisicaoDuplicada(idempotencyKey, agora)`, em qualquer status, sem transição |
+| D19 | Método no status errado sem ser transição | `TransicaoInvalidaException`; valida antes de mutar (estado intacto) |
+| D20 | Diagrama `SOLICITADA → SOLICITADA` × tabela "—" | Vale a tabela; o laço é evento sem transição (nota no diagrama) |
+| D21 | `ativa` e lock otimista no mapeamento | `ativa = status != REJEITADA` no mapper; o adapter atualiza a entidade gerenciada com `@Version`; `char(n)` via `columnDefinition` |
+
 ### 2026-12-03 — Frontend: ESLint + TypeScript 6.0 (T0.4)
 - **Origem:** levantado pela IA durante a T0.4, decidido pelo humano.
 - **Contexto:** o template atual do Vite (`create-vite` 9.4) troca o ESLint pelo **oxlint** e traz **TypeScript 7** (nativo). O `typescript-eslint` só suporta TypeScript `< 6.1`, então ESLint e TS 7 não funcionam juntos.
