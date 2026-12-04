@@ -1,0 +1,88 @@
+{
+  "descricao": "Golden vectors HMAC (D22). Gerado por scripts/gerar-hmac-vectors.sh com openssl. NÃO editar à mão.",
+  "secret": "golden-vectors-secret-nao-usar-em-producao",
+  "requisicoes": [
+    {
+      "nome": "GET sem corpo",
+      "metodo": "GET",
+      "pathComQuery": "/convenios",
+      "timestamp": "1798761600",
+      "idempotencyKey": "",
+      "corpo": "",
+      "sha256Corpo": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stringToSign": "GET\n/convenios\n1798761600\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "assinatura": "IVcWMatmIRMVtpK6tmm1ZquLZRZOOS8geTH8MtBZTmw="
+    },
+    {
+      "nome": "POST com corpo e Idempotency-Key",
+      "metodo": "POST",
+      "pathComQuery": "/operacoes-portabilidade",
+      "timestamp": "1798761600",
+      "idempotencyKey": "7d1c2f0e-5b3a-4c8e-9f61-2a4b6c8d0e1f",
+      "corpo": "{\"beneficiarioId\":\"12345678900\",\"parcelas\":[\"PAR-2\",\"PAR-1\"],\"credorCessionario\":\"NOVA-CREDORA-SA\",\"contaRecebimento\":{\"banco\":\"341\",\"agencia\":\"1234\",\"conta\":\"56789-0\"},\"assinatura\":\"x\"}",
+      "sha256Corpo": "681cbeb66516446eaef5c44ac073f1bfd9f89489ded27c63ffebf5dd84b65584",
+      "stringToSign": "POST\n/operacoes-portabilidade\n1798761600\n7d1c2f0e-5b3a-4c8e-9f61-2a4b6c8d0e1f\n681cbeb66516446eaef5c44ac073f1bfd9f89489ded27c63ffebf5dd84b65584",
+      "assinatura": "1qJlJ20wghvARB8WKTC7VllGR7jzeUnkh2KkKoYMUy4="
+    },
+    {
+      "nome": "GET com query string",
+      "metodo": "GET",
+      "pathComQuery": "/beneficiarios/12345678900/agenda?convenioId=CONV-001&pagina=2",
+      "timestamp": "1798761600",
+      "idempotencyKey": "",
+      "corpo": "",
+      "sha256Corpo": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stringToSign": "GET\n/beneficiarios/12345678900/agenda?convenioId=CONV-001&pagina=2\n1798761600\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "assinatura": "uWtNXvd+kwlKl0SgpcC9WrEyGiQMTju2J/MnL72Brnk="
+    }
+  ],
+  "respostas": [
+    {
+      "nome": "401 sem assinatura na requisição (assinada com \"\")",
+      "status": 401,
+      "timestamp": "1798761600",
+      "assinaturaRequisicao": "",
+      "corpo": "{\"codigo\":\"ASSINATURA_INVALIDA\",\"mensagem\":\"Assinatura inválida.\"}",
+      "sha256Corpo": "cb11a8cc40bbfe302da0e0dde63d9d06fabfdfdd0abfed5967cf0ea319965996",
+      "stringToSign": "401\n1798761600\n\ncb11a8cc40bbfe302da0e0dde63d9d06fabfdfdd0abfed5967cf0ea319965996",
+      "assinatura": "c3srX9DHTpjHrYWRxHewx+tn1dhVATtrvbE7P7hdMUI="
+    },
+    {
+      "nome": "202 amarrada à assinatura do POST",
+      "status": 202,
+      "timestamp": "1798761600",
+      "assinaturaRequisicao": "1qJlJ20wghvARB8WKTC7VllGR7jzeUnkh2KkKoYMUy4=",
+      "corpo": "{\"protocolo\":\"PROT-1b2c3d4e\"}",
+      "sha256Corpo": "8f4c42dc3b62e5b5065a8516a9e95ea6a2ba9d3bc79025fe23fb7574b04843ca",
+      "stringToSign": "202\n1798761600\n1qJlJ20wghvARB8WKTC7VllGR7jzeUnkh2KkKoYMUy4=\n8f4c42dc3b62e5b5065a8516a9e95ea6a2ba9d3bc79025fe23fb7574b04843ca",
+      "assinatura": "UaLk6lTkz31cy0DSoeMrrmAov176E7mrJtUcyEtFzGY="
+    },
+    {
+      "nome": "204 sem corpo",
+      "status": 204,
+      "timestamp": "1798761600",
+      "assinaturaRequisicao": "1qJlJ20wghvARB8WKTC7VllGR7jzeUnkh2KkKoYMUy4=",
+      "corpo": "",
+      "sha256Corpo": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stringToSign": "204\n1798761600\n1qJlJ20wghvARB8WKTC7VllGR7jzeUnkh2KkKoYMUy4=\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "assinatura": "GWvM0TR+gsPg9lFQ7UjFtsAdfdX1bTnQ+R72eGxIfw4="
+    }
+  ],
+  "operacoes": [
+    {
+      "nome": "campo assinatura da operação (parcelas fora de ordem)",
+      "beneficiarioId": "12345678900",
+      "parcelas": [
+        "PAR-2",
+        "PAR-10",
+        "PAR-1"
+      ],
+      "credorCessionario": "NOVA-CREDORA-SA",
+      "banco": "341",
+      "agencia": "1234",
+      "conta": "56789-0",
+      "stringCanonica": "12345678900|PAR-1,PAR-10,PAR-2|NOVA-CREDORA-SA|341|1234|56789-0",
+      "assinatura": "mz4jT7/R7P8SCyYNkaKwwcBii/s5pWasrWb64tgW3Qk="
+    }
+  ]
+}
