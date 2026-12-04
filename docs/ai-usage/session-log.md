@@ -700,5 +700,7 @@ backend. A fase foi planejada em plan mode (D68–D73 aprovadas com o plano). A 
 - Revisão independente do backend ainda não tratada (arquivo ausente).
 - O alias SSH `github-personal` depende da ordem das chaves no agente; vale um `IdentitiesOnly yes` (decisão do humano).
 
-**Feedback do humano no checkpoint:**
+**Feedback do humano no checkpoint:** "Aprovado. Entrega validada por clone limpo seguindo apenas o README. Destaque: bug
+que só aparecia na JRE da imagem Docker (RandomGenerator), corrigido com teste de regressão independente da versão do
+JDK."
 **Pendências:** revisão independente do backend (quando o arquivo chegar). Fase 9 (extras) só com aprovação.
