@@ -1,0 +1,81 @@
+{
+  "acoesDisponiveis": [],
+  "atualizadaEm": "2026-12-04T17:28:12.864984Z",
+  "beneficiarioId": "INDISP60906456269",
+  "contaRecebimento": {
+    "agencia": "1234",
+    "banco": "341",
+    "contaMascarada": "*****-0"
+  },
+  "credorCessionario": "NOVA-CREDORA-SA",
+  "criadaEm": "2026-12-04T17:28:11.833938Z",
+  "eventos": [
+    {
+      "detalhe": {
+        "contaMascarada": "*****-0",
+        "parcelas": [
+          "PAR-bc3c2bc0-f826-3f6f-b7d5-811a3a79889d"
+        ],
+        "valorTotal": 411.15
+      },
+      "id": 307,
+      "ocorridoEm": "2026-12-04T17:28:11.833938Z",
+      "origem": "USUARIO",
+      "statusAnterior": null,
+      "statusNovo": "SOLICITADA",
+      "tipo": "OPERACAO_SOLICITADA"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:28:12.458598Z",
+        "tentativa": 1
+      },
+      "id": 308,
+      "ocorridoEm": "2026-12-04T17:28:11.856598Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    },
+    {
+      "detalhe": {
+        "erro": {
+          "httpStatus": 503,
+          "mensagem": "Central indisponível (503)",
+          "tipo": "CENTRAL_INDISPONIVEL"
+        },
+        "proximaTentativaEm": "2026-12-04T17:28:13.087984Z",
+        "tentativa": 2
+      },
+      "id": 309,
+      "ocorridoEm": "2026-12-04T17:28:12.864984Z",
+      "origem": "SISTEMA",
+      "statusAnterior": "SOLICITADA",
+      "statusNovo": "SOLICITADA",
+      "tipo": "ENVIO_TENTATIVA_FALHOU"
+    }
+  ],
+  "id": "9cf65e47-cfbd-4ffe-801b-7c622d29a0c4",
+  "motivoRejeicao": null,
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "dataDesconto": "2027-02-05",
+      "parcelaId": "PAR-bc3c2bc0-f826-3f6f-b7d5-811a3a79889d",
+      "valor": 411.15
+    }
+  ],
+  "protocolo": null,
+  "proximaTentativaEm": "2026-12-04T17:28:13.087984Z",
+  "status": "SOLICITADA",
+  "statusExibicao": "PENDENTE",
+  "tentativasConsulta": 0,
+  "tentativasEnvio": 2,
+  "terminal": false,
+  "valorTotal": 411.15
+}

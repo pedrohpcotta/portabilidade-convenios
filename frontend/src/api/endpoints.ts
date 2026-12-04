@@ -17,7 +17,10 @@ export const listarAutorizacoes = (beneficiarioId: string) =>
 
 /** 201 = nova; 200 = já existia (spec 05). */
 export const registrarAutorizacao = (req: AutorizacaoRequest) =>
-  requisitar<AutorizacaoResponse>('/autorizacoes', { method: 'POST', corpo: req })
+  requisitar<AutorizacaoResponse>('/autorizacoes', {
+    method: 'POST',
+    corpo: req,
+  })
 
 export const consultarAgenda = (beneficiarioId: string) =>
   apiFetch<AgendaConsultada>(`/beneficiarios/${id(beneficiarioId)}/agenda`)
@@ -28,4 +31,18 @@ export const criarOperacao = (req: OperacaoRequest, idempotencyKey: string) =>
     method: 'POST',
     corpo: req,
     headers: { 'Idempotency-Key': idempotencyKey },
+  })
+
+export const detalharOperacao = (operacaoId: string) => apiFetch<OperacaoResponse>(`/operacoes/${id(operacaoId)}`)
+
+/** Só em FALHA_ENVIO → 202 (status SOLICITADA); outro status → 409 ACAO_NAO_PERMITIDA. */
+export const reenviarOperacao = (operacaoId: string) =>
+  apiFetch<OperacaoResponse>(`/operacoes/${id(operacaoId)}/reenvio`, {
+    method: 'POST',
+  })
+
+/** Só em EXPIRADA → 202 (status PENDENTE); outro status → 409 ACAO_NAO_PERMITIDA. */
+export const reconsultarOperacao = (operacaoId: string) =>
+  apiFetch<OperacaoResponse>(`/operacoes/${id(operacaoId)}/reconsulta`, {
+    method: 'POST',
   })

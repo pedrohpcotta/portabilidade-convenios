@@ -65,3 +65,19 @@ export function mensagemMotivoRejeicao(motivo: string): string {
 export function mensagemInelegibilidade(motivo: MotivoInelegibilidade): string {
   return MENSAGENS_INELEGIBILIDADE[motivo]
 }
+
+/** Tipos de erro de integração gravados na trilha (`ErrosDaCentral` no backend), para o alerta de FALHA_ENVIO (D59). */
+export const MENSAGENS_ERRO_INTEGRACAO: Record<string, string> = {
+  CENTRAL_INDISPONIVEL: 'A Central de Convênios ficou indisponível em todas as tentativas de envio.',
+  CENTRAL_TIMEOUT: 'A Central de Convênios não respondeu a tempo nas tentativas de envio.',
+  CENTRAL_RESPOSTA_INVALIDA: 'A Central de Convênios respondeu de forma inválida (assinatura ou formato).',
+  CENTRAL_ERRO_CLIENTE: 'A Central de Convênios recusou a requisição de envio.',
+}
+
+/** `CENTRAL_REJEICAO:<codigo>` usa o motivo; tipo desconhecido cai na `mensagem` gravada. */
+export function mensagemErroIntegracao(erro: { tipo: string; mensagem?: string | null }): string {
+  if (erro.tipo.startsWith('CENTRAL_REJEICAO:'))
+    return mensagemMotivoRejeicao(erro.tipo.slice('CENTRAL_REJEICAO:'.length))
+  if (temChave(MENSAGENS_ERRO_INTEGRACAO, erro.tipo)) return MENSAGENS_ERRO_INTEGRACAO[erro.tipo]
+  return erro.mensagem ?? GENERICA
+}

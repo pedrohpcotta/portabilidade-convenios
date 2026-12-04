@@ -10,6 +10,7 @@ export type AgendaConsultada = Schemas['AgendaConsultada']
 export type ParcelaAgenda = Schemas['ParcelaAgenda']
 export type OperacaoRequest = Schemas['OperacaoRequest']
 export type OperacaoResponse = Schemas['OperacaoResponse']
+export type EventoResponse = Schemas['EventoResponse']
 export type ProblemDetail = Schemas['ProblemDetail']
 export type ErroDeCampo = Schemas['ErroDeCampo']
 export type MotivoRejeicao = Schemas['MotivoRejeicao']
@@ -22,3 +23,5 @@ export type StatusExibicao = OperacaoResponse['statusExibicao']
 
 /** D55: código só do cliente, para falha de rede (sem resposta HTTP). */
 export type ApiErrorCode = ErrorCode | 'REDE_INDISPONIVEL'
+export type TipoEvento = EventoResponse['tipo']
+export type AcaoOperacao = OperacaoResponse['acoesDisponiveis'][number]

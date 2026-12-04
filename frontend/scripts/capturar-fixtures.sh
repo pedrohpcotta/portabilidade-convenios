@@ -164,6 +164,22 @@ cenario REJ REJEITADA 60 | grava operacao-rejeitada-consulta.json
 cenario RECUSA REJEITADA 60 | grava operacao-rejeitada-envio.json
 cenario TIMEOUT CONCLUIDA 120 | grava operacao-timeout-concluida.json
 
+# INDISP no caminho: ainda SOLICITADA, com o último evento sendo uma tentativa que falhou (aviso de instabilidade, D67).
+capturar_instavel() {
+  local ben id corpo
+  ben="INDISP$(ben_aleatorio)"
+  id=$(criar_op "$ben" "$(preparar "$ben")" "$(chave)" | jq -r .id)
+  for ((i = 0; i < 30; i++)); do
+    corpo=$(curl -s "$API/operacoes/$id")
+    jq -e '.status == "SOLICITADA" and .tentativasEnvio >= 2 and .eventos[-1].tipo == "ENVIO_TENTATIVA_FALHOU"' \
+      <<<"$corpo" >/dev/null && { echo "$corpo"; return 0; }
+    sleep 1
+  done
+  echo "INDISP não ficou instável a tempo" >&2
+  return 1
+}
+capturar_instavel | grava operacao-instavel.json
+
 # INDISP: FALHA_ENVIO, a ação que não cabe (409) e o reenvio (202).
 cenario INDISP FALHA_ENVIO 180 | grava operacao-falha-envio.json
 ID_F=$(jq -r .id "$DEST/operacao-falha-envio.json")

@@ -6,6 +6,7 @@ import {
   MENSAGENS_INELEGIBILIDADE,
   MENSAGENS_MOTIVO_REJEICAO,
   mensagemAmigavel,
+  mensagemErroIntegracao,
   mensagemInelegibilidade,
   mensagemMotivoRejeicao,
 } from './errorMessages'
@@ -40,7 +41,14 @@ describe('errorMessages × OpenAPI', () => {
 
 describe('mensagemAmigavel', () => {
   const erro = (code: string | undefined, detail?: string) =>
-    new ApiError({ status: 503, code, title: 't', detail, correlationId: 'c', errors: [] })
+    new ApiError({
+      status: 503,
+      code,
+      title: 't',
+      detail,
+      correlationId: 'c',
+      errors: [],
+    })
 
   it('usa a mensagem mapeada do code', () => {
     expect(mensagemAmigavel(erro('CENTRAL_INDISPONIVEL', 'detalhe do backend'))).toBe(
@@ -69,5 +77,29 @@ describe('motivos', () => {
 
   it('traduz o motivo de inelegibilidade', () => {
     expect(mensagemInelegibilidade('EM_OPERACAO_LOCAL')).toBe(MENSAGENS_INELEGIBILIDADE.EM_OPERACAO_LOCAL)
+  })
+})
+
+describe('mensagens de erro de integração (D59)', () => {
+  it.each(['CENTRAL_INDISPONIVEL', 'CENTRAL_TIMEOUT', 'CENTRAL_RESPOSTA_INVALIDA', 'CENTRAL_ERRO_CLIENTE'])(
+    '%s tem mensagem própria',
+    (tipo) => {
+      const m = mensagemErroIntegracao({ tipo, mensagem: 'bruta' })
+      expect(m).not.toBe('')
+      expect(m).not.toBe('bruta')
+    },
+  )
+
+  it('CENTRAL_REJEICAO:<codigo> usa o motivo de rejeição traduzido', () => {
+    expect(
+      mensagemErroIntegracao({
+        tipo: 'CENTRAL_REJEICAO:PARCELA_INDISPONIVEL',
+        mensagem: 'x',
+      }),
+    ).toBe(mensagemMotivoRejeicao('PARCELA_INDISPONIVEL'))
+  })
+
+  it('tipo desconhecido cai na mensagem gravada', () => {
+    expect(mensagemErroIntegracao({ tipo: 'OUTRO', mensagem: 'Algo aconteceu' })).toBe('Algo aconteceu')
   })
 })
