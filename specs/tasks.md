@@ -61,7 +61,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T4.3 `ConsultarAgendaUseCase` (elegibilidade combinando agenda + reservas locais) + endpoint. Testes I-07..I-10.
 - [x] T4.4 Testes I-01..I-04 (vermelhos) → `IniciarPortabilidadeUseCase` + `POST /operacoes` (idempotência pelo banco, tratamento da constraint por nome).
 - [x] T4.5 `ConsultarOperacoesUseCase` + `GET /operacoes` (filtros, paginação), `GET /operacoes/{id}`, `/eventos`, `GET /carteira`. `statusExibicao`, `terminal`, `acoesDisponiveis`.
-- [ ] T4.6 CORS + springdoc.
+- [x] T4.6 CORS + springdoc.
 
 **✅ Checkpoint 4:** API síncrona completa e testada; Swagger navegável. Parar.
 

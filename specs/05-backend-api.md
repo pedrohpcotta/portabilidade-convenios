@@ -2,7 +2,9 @@
 
 Base: `http://localhost:8080/api/v1`. JSON. Swagger UI em `/swagger-ui.html`.
 Todas as respostas trazem `X-Correlation-Id` (gerado se o cliente não enviar).
-CORS liberado para `http://localhost:5173` e `http://localhost:3000`.
+CORS liberado para `http://localhost:5173` e `http://localhost:3000` (configurável em `app.cors.allowed-origins`). Headers
+permitidos: `Content-Type`, `Idempotency-Key`, `X-Correlation-Id`; expostos: `X-Correlation-Id`, `Location`,
+`Idempotent-Replayed` (D41).
 
 ## Convênios
 ### `GET /convenios`

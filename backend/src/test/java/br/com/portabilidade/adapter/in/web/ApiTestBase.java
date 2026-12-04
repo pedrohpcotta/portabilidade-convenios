@@ -133,7 +133,11 @@ public abstract class ApiTestBase {
                     .onStatus(s -> true, (rq, rs) -> { })
                     .toEntity(String.class);
             String bruto = r.getBody() == null ? "" : r.getBody();
-            JsonNode no = bruto.isBlank() ? json.nullNode() : json.readTree(bruto);
+            MediaType tipo = r.getHeaders().getContentType();
+            boolean ehJson = tipo != null && (tipo.isCompatibleWith(MediaType.APPLICATION_JSON)
+                    || tipo.isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+            // corpo não-JSON (HTML do Swagger, texto da recusa de CORS) fica só em `bruto`
+            JsonNode no = bruto.isBlank() || !ehJson ? json.nullNode() : json.readTree(bruto);
             return new Resposta(r.getStatusCode().value(), r.getHeaders(), bruto, no);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);
