@@ -46,7 +46,14 @@ limit :batch
 for update skip locked
 ```
 Cada operação é processada **numa transação própria**, nesta ordem: lock da linha, chamada HTTP, atualização de
-estado + evento, commit. Manter a transação aberta durante a chamada HTTP (até 3 s) é um trade-off aceito para
+estado + evento, commit. Na implementação (D43), o lote é um laço de "reivindicar a próxima": cada volta é uma
+transação com `limit 1 for update skip locked` (mais `and id = :id` no envio imediato e `and id not in (:ignorar)` para
+não repetir uma operação no mesmo lote), até `batch-size` voltas ou até não sobrar linha livre.
+
+**Falha inesperada (D44):** uma exceção que não é falha classificada da Central desfaz só a transação daquela operação
+(o estado não muda, então não há status sem evento). O worker loga ERROR, pula a operação neste lote e segue com as
+outras; ela volta no ciclo seguinte. Uma falha fora do processamento (ex.: banco fora ao reivindicar) encerra o lote
+sem lançar. Manter a transação aberta durante a chamada HTTP (até 3 s) é um trade-off aceito para
 ter exclusão mútua simples. A alternativa, um lease com coluna `processando_ate`, fica documentada como evolução.
 
 ### `EnvioOperacaoWorker` (`@Scheduled(fixedDelay = poll-interval)`)
@@ -55,7 +62,8 @@ Para cada `SOLICITADA` vencida → `EnviarOperacaoUseCase`:
 - 422 da Central → `rejeitar(motivo, fase=ENVIO)` (rejeição síncrona) e libera as parcelas.
 - Erro retentável → `tentativasEnvio++`; se `< max` → `proximaTentativaEm = agora + backoff(tentativas)`;
   senão → `FALHA_ENVIO`.
-- Erro não retentável → `FALHA_ENVIO` imediato.
+- Erro não retentável (400/401/404, ou rejeição que não é 422, como o 403 de autorização) → `FALHA_ENVIO` imediato (D47).
+- `Retry-After` (429/503) → `proximaTentativaEm = agora + max(retryAfter, backoff)`.
 
 Também é disparado logo após o commit da criação, para o caminho feliz não esperar o próximo ciclo:
 1. `IniciarPortabilidadeUseCase` chama `NotificadorOperacaoPort.operacaoSolicitada(operacaoId)` dentro da transação.
@@ -65,6 +73,9 @@ Também é disparado logo após o commit da criação, para o caminho feliz não
    método do worker, filtrando pelo id.
 
 Assim `application` não depende de `org.springframework.context` e a regra do ArchUnit fica como está.
+O agendamento e o listener só existem com `app.workers.enabled=true` (D45). O listener roda no executor
+`envioImediatoExecutor` (2–4 threads, fila 100): se o executor estiver cheio, a tarefa é descartada e o scheduler envia
+no próximo ciclo. O MDC de quem disparou segue para a thread, então o `correlationId` do POST chega à Central (D46).
 O lock `SKIP LOCKED` evita processamento duplo entre o listener e o scheduler.
 
 ### `ConsultaStatusWorker`

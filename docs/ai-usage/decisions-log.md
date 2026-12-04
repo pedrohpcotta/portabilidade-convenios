@@ -91,6 +91,25 @@ Detalhe de implementação decidido pela IA: o status real do endpoint é mantid
 assinatura é válida sobre os bytes truncados, para que o defeito fique só no corpo. O truncamento saiu do handler de
 exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Teste escrito antes e visto falhando.
 
+### 2026-12-04 — Revisão da Fase 5 (backend assíncrono)
+- **Origem:** o listener after-commit + @Async chamando o mesmo método do worker com SKIP LOCKED, a transação por
+  operação com isolamento de falhas, a conclusão na mesma transação da carteira, a lista de testes (I-05, I-06, I-11..I-13,
+  I-16..I-21, I-23) e a T5.5 com o teste de caos vieram do humano no Checkpoint 4. As lacunas abaixo foram levantadas
+  pela IA no plano da Fase 5 e aprovadas pelo humano junto com o plano. O critério (b) do caos foi esclarecido pelo
+  humano: "só (a) e (b)", com (b) valendo para as operações que receberam protocolo.
+
+| # | Lacuna | Decisão |
+|---|---|---|
+| D43 | "Uma transação por operação" × um SELECT de lote que trava N linhas numa transação só | Laço de "reivindicar a próxima": cada volta é uma transação com `limit 1 for update skip locked` (filtro opcional por id e lista `ignorar`), até o `batch-size`. O listener usa o mesmo método com o id |
+| D44 | Exceção inesperada no meio do lote | Embrulhada em `ProcessamentoOperacaoException(operacaoId)`, rollback só dela, log ERROR, o id vai para `ignorar` e o lote segue; ela volta no ciclo seguinte. Falha fora do processamento encerra o lote sem lançar |
+| D45 | Listener × testes e perfis | `app.workers.enabled` liga o agendamento e o listener; os beans dos workers existem sempre (os testes chamam `processarLote()`) |
+| D46 | Executor do `@Async` | `envioImediatoExecutor` (2–4 threads, fila 100), descarta e loga na rejeição; `TaskDecorator` copia o MDC (correlationId do POST chega à Central) |
+| D47 | Classificação no envio | 202 → `PENDENTE`; 422 → `REJEITADA` (fase ENVIO); retentável → nova tentativa com backoff (Retry-After respeitado); outro não retentável → `FALHA_ENVIO` imediato. `ErroIntegracao.tipo` = código do catálogo (`CENTRAL_REJEICAO:<codigo>` para rejeições) |
+| D48 | Erro não retentável na consulta | Tratado como `registrarFalhaConsulta`; os limites levam a `EXPIRADA` |
+| D49 | Disparo após reenvio e reconsulta | Reenvio notifica (envio imediato pelo listener); reconsulta fica para o próximo poll |
+| D50 | Endpoints de ação | `POST /operacoes/{id}/reenvio` e `/reconsulta` → 202; status errado → 409 `ACAO_NAO_PERMITIDA`; id inexistente → 404 |
+| D51 | Relógio nos testes da I-19 | `MutableClock` `@Primary` nos testes assíncronos; o stub da Central assina com o mesmo relógio (`RelogioAjustavel`). Sem mudança em produção |
+
 ### 2026-12-03 — Revisão da Fase 4 (backend: casos de uso síncronos e API)
 - **Origem:** o comportamento do `POST /operacoes` (não chama o envio da Central, só persiste e notifica), o tratamento da
   corrida (constraint pelo nome, releitura em transação nova, `uk_parcela_ativa` → 409), o I-03 com 10 threads e o teste

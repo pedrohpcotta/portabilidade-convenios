@@ -44,13 +44,34 @@ public final class FakeCentral implements CentralConveniosPort {
         return agenda;
     }
 
+    /** Respostas do envio, em ordem: {@link EnvioAceito} ou {@link RuntimeException} (lançada). A última se repete. */
+    public final java.util.Deque<Object> respostasEnvio = new java.util.ArrayDeque<>();
+    public final List<EnvioOperacao> envios = new ArrayList<>();
+
+    /** Respostas da consulta, em ordem: {@link StatusCentral} ou {@link RuntimeException}. A última se repete. */
+    public final java.util.Deque<Object> respostasStatus = new java.util.ArrayDeque<>();
+    public final List<String> consultas = new ArrayList<>();
+
     @Override
     public EnvioAceito enviarOperacao(EnvioOperacao envio) {
-        throw new UnsupportedOperationException("o envio é da Fase 5");
+        envios.add(envio);
+        return (EnvioAceito) proxima(respostasEnvio);
     }
 
     @Override
     public StatusCentral consultarStatus(String protocolo) {
-        throw new UnsupportedOperationException("a consulta é da Fase 5");
+        consultas.add(protocolo);
+        return (StatusCentral) proxima(respostasStatus);
+    }
+
+    private static Object proxima(java.util.Deque<Object> respostas) {
+        if (respostas.isEmpty()) {
+            throw new IllegalStateException("resposta da Central não configurada no teste");
+        }
+        Object r = respostas.size() > 1 ? respostas.poll() : respostas.peek();
+        if (r instanceof RuntimeException e) {
+            throw e;
+        }
+        return r;
     }
 }

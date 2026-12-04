@@ -77,6 +77,24 @@ class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
                 .map(OperacaoMapper::paraDominio).toList();
     }
 
+    /** UUID que nunca é id de operação: o {@code not in} do Postgres não aceita lista vazia. */
+    private static final UUID SENTINELA = new UUID(0L, 0L);
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Operacao> reivindicarProximaVencida(StatusOperacao status, Instant agora,
+                                                        Optional<UUID> somenteId, Set<UUID> ignorar) {
+        Optional<OperacaoEntity> entity;
+        if (somenteId.isPresent()) {
+            entity = ignorar.contains(somenteId.get()) ? Optional.empty()
+                    : repository.reivindicarPorId(somenteId.get(), status.name(), agora);
+        } else {
+            entity = repository.reivindicarProxima(status.name(), agora,
+                    ignorar.isEmpty() ? List.of(SENTINELA) : ignorar);
+        }
+        return entity.map(OperacaoMapper::paraDominio);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Pagina<Operacao> listar(FiltroOperacoes filtro, int pagina, int tamanho) {

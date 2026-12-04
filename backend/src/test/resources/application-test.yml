@@ -11,4 +11,5 @@ app:
     base-delay: 50ms
     max-delay: 200ms
   workers:
+    enabled: false        # os testes chamam processarLote() direto; só a classe do listener liga (D45)
     poll-interval: 100ms

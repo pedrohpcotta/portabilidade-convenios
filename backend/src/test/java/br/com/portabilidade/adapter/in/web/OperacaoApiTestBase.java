@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Agenda padrão e montagem do POST /operacoes. */
-abstract class OperacaoApiTestBase extends ApiTestBase {
+public abstract class OperacaoApiTestBase extends ApiTestBase {
 
     protected static final LocalDate HOJE = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
     protected static final Map<String, String> CONTA = Map.of("banco", "341", "agencia", "1234", "conta", "56789-0");

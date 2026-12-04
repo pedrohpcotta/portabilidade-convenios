@@ -30,6 +30,26 @@ interface OperacaoJpaRepository extends JpaRepository<OperacaoEntity, UUID>,
                                                          @Param("agora") Instant agora,
                                                          @Param("limite") int limite);
 
+    /** D43: uma linha por transação; {@code ignorar} nunca vazio (o adapter usa um sentinela). */
+    @Query(value = """
+            select * from operacao
+             where status = :status and proxima_tentativa_em <= :agora and id not in (:ignorar)
+             order by proxima_tentativa_em
+             limit 1
+               for update skip locked
+            """, nativeQuery = true)
+    Optional<OperacaoEntity> reivindicarProxima(@Param("status") String status, @Param("agora") Instant agora,
+                                                @Param("ignorar") Collection<UUID> ignorar);
+
+    /** D43, envio imediato: a mesma reivindicação, só para um id. */
+    @Query(value = """
+            select * from operacao
+             where id = :id and status = :status and proxima_tentativa_em <= :agora
+               for update skip locked
+            """, nativeQuery = true)
+    Optional<OperacaoEntity> reivindicarPorId(@Param("id") UUID id, @Param("status") String status,
+                                              @Param("agora") Instant agora);
+
     /** Usa o índice parcial uk_parcela_ativa (parcela_id) where ativa. */
     @Query("select p.id.parcelaId from OperacaoParcelaEntity p where p.ativa = true and p.id.parcelaId in :ids")
     Set<String> findParcelasAtivas(@Param("ids") Collection<String> ids);

@@ -62,7 +62,6 @@ public abstract class ApiTestBase {
         registry.add("app.central.base-url", wm::baseUrl);
         registry.add("app.central.hmac-secret", () -> CentralStub.SECRET);
         registry.add("app.central.key-id", () -> CentralStub.KEY_ID);
-        registry.add("app.workers.enabled", () -> "false");
     }
 
     @LocalServerPort
@@ -86,6 +85,7 @@ public abstract class ApiTestBase {
     @BeforeEach
     void prepararAmbiente() {
         wm.resetAll();
+        CentralStub.RELOGIO.usar(java.time.Clock.systemUTC());
         jdbc.execute("truncate operacao_evento, operacao_parcela, carteira_recebivel, operacao, autorizacao cascade");
         listarConvenios.invalidarCache();
         notificacoes.limpar();

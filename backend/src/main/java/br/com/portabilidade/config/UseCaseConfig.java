@@ -1,6 +1,11 @@
 package br.com.portabilidade.config;
 
 import br.com.portabilidade.application.usecase.ConfiguracaoAplicacao;
+import br.com.portabilidade.application.usecase.ConfiguracaoWorkers;
+import br.com.portabilidade.domain.operacao.LimitesConsulta;
+import br.com.portabilidade.domain.operacao.LimitesEnvio;
+import br.com.portabilidade.domain.shared.BackoffPolicy;
+import java.util.random.RandomGenerator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,5 +16,21 @@ public class UseCaseConfig {
     @Bean
     ConfiguracaoAplicacao configuracaoAplicacao(AppProperties props) {
         return new ConfiguracaoAplicacao(props.zone(), props.credorCessionario(), props.termoVersao());
+    }
+
+    @Bean
+    ConfiguracaoWorkers configuracaoWorkers(AppProperties props) {
+        AppProperties.Envio envio = props.envio();
+        AppProperties.Consulta consulta = props.consulta();
+        return new ConfiguracaoWorkers(new LimitesEnvio(envio.maxTentativas()),
+                new BackoffPolicy(envio.baseDelay(), envio.maxDelay()),
+                new LimitesConsulta(consulta.maxTentativas(), consulta.prazoMaximo()),
+                new BackoffPolicy(consulta.baseDelay(), consulta.maxDelay()));
+    }
+
+    /** Jitter do backoff (06 §3). Testes trocam por um determinístico quando precisam. */
+    @Bean
+    RandomGenerator randomGenerator() {
+        return RandomGenerator.getDefault();
     }
 }

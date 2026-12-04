@@ -3,6 +3,7 @@ package br.com.portabilidade.adapter.out.central;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -16,8 +17,9 @@ import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.junit.Stubbing;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
-import java.time.Clock;
+import br.com.portabilidade.support.RelogioAjustavel;
 import java.time.Duration;
+import java.util.UUID;
 
 /**
  * WireMock que responde como a Central, com respostas assinadas dinamicamente (08 §WireMock). Os métodos seguem
@@ -27,7 +29,14 @@ public final class CentralStub {
 
     public static final String SECRET = "segredo-do-stub";
     public static final String KEY_ID = "plataforma-portabilidade";
-    public static final HmacSigner SIGNER = new HmacSigner(SECRET, Clock.systemUTC(), Duration.ofSeconds(300));
+    /** Relógio do stub: o do sistema, ou o MutableClock do backend nos testes que avançam o tempo (D51). */
+    public static final RelogioAjustavel RELOGIO = new RelogioAjustavel();
+    public static final HmacSigner SIGNER = new HmacSigner(SECRET, RELOGIO, Duration.ofSeconds(300));
+    /**
+     * Confere o HMAC das requisições ao fim do teste. Sem janela de tempo: num teste que avança o relógio, as primeiras
+     * requisições ficam "velhas" no fim; a janela anti-replay é testada no client (U-06).
+     */
+    private static final HmacSigner VERIFICADOR = new HmacSigner(SECRET, RELOGIO, Duration.ofDays(36_500));
     public static final String ENVIO = "/operacoes-portabilidade";
     public static final int DELAY_MAIOR_QUE_READ_TIMEOUT_MS = 5_000;
 
@@ -39,7 +48,7 @@ public final class CentralStub {
     }
 
     public static AssinaturaResponseTransformer transformer() {
-        return new AssinaturaResponseTransformer(SIGNER);
+        return new AssinaturaResponseTransformer(SIGNER, RELOGIO);
     }
 
     // ---------- genéricos ----------
@@ -79,6 +88,12 @@ public final class CentralStub {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"" + protocolo + "\"}"));
     }
 
+    /** 202 só para o envio com esta Idempotency-Key (o id da operação). */
+    public void envioAceitaPara(UUID operacaoId, String protocolo) {
+        responder(post(ENVIO).withHeader("Idempotency-Key", equalTo(operacaoId.toString())),
+                json(202, "{\"protocolo\":\"" + protocolo + "\"}"));
+    }
+
     public void envioAceitaComoReplay(String protocolo) {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"" + protocolo + "\"}")
                 .withHeader("Idempotent-Replayed", "true"));
@@ -90,6 +105,10 @@ public final class CentralStub {
 
     public void envioFalha(int status, String corpo) {
         responder(post(ENVIO), json(status, corpo));
+    }
+
+    public void envioFalhaComRetryAfter(int status, String retryAfter) {
+        responder(post(ENVIO), json(status, erro("CENTRAL_INDISPONIVEL")).withHeader("Retry-After", retryAfter));
     }
 
     /** 1ª chamada: a Central aceita, mas demora mais que o read-timeout; 2ª: replay com o mesmo protocolo. */
@@ -171,7 +190,7 @@ public final class CentralStub {
             LoggedRequest req = evento.getRequest();
             assertThat(req.getHeader("X-Key-Id")).isEqualTo(KEY_ID);
             assertThat(req.getHeader("X-Correlation-Id")).isNotBlank();
-            assertThat(SIGNER.verificarRequisicao(req.getMethod().getName(), req.getUrl(), req.getHeader("X-Timestamp"),
+            assertThat(VERIFICADOR.verificarRequisicao(req.getMethod().getName(), req.getUrl(), req.getHeader("X-Timestamp"),
                     req.containsHeader("Idempotency-Key") ? req.getHeader("Idempotency-Key") : null, req.getBody(),
                     req.getHeader("X-Signature")))
                     .as("assinatura de %s %s", req.getMethod(), req.getUrl()).isTrue();

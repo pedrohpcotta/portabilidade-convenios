@@ -27,6 +27,14 @@ public interface OperacaoRepositoryPort {
      */
     List<Operacao> buscarVencidasParaProcessar(StatusOperacao status, Instant agora, int limite);
 
+    /**
+     * Workers (D43): trava com {@code FOR UPDATE SKIP LOCKED} a operação mais antiga no {@code status} com
+     * {@code proximaTentativaEm <= agora} (só {@code somenteId}, se informado; nenhuma de {@code ignorar}). Linha
+     * travada por outra transação é pulada. Exige transação.
+     */
+    Optional<Operacao> reivindicarProximaVencida(StatusOperacao status, Instant agora, Optional<UUID> somenteId,
+                                                 Set<UUID> ignorar);
+
     /** Painel (RF-08): filtro opcional, ordenado por {@code criadaEm} desc e {@code id} desc (D38). */
     Pagina<Operacao> listar(FiltroOperacoes filtro, int pagina, int tamanho);
 

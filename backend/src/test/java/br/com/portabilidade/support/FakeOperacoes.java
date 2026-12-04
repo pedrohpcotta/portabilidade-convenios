@@ -60,6 +60,18 @@ public final class FakeOperacoes implements OperacaoRepositoryPort {
     }
 
     @Override
+    public Optional<Operacao> reivindicarProximaVencida(StatusOperacao status, Instant agora,
+                                                        Optional<UUID> somenteId, Set<UUID> ignorar) {
+        return porId.values().stream()
+                .filter(o -> o.status() == status)
+                .filter(o -> !o.dados().proximaTentativaEm().isAfter(agora))
+                .filter(o -> somenteId.map(id -> id.equals(o.id())).orElse(true))
+                .filter(o -> !ignorar.contains(o.id()))
+                .min(java.util.Comparator.comparing((Operacao o) -> o.dados().proximaTentativaEm()))
+                .map(o -> Operacao.reconstituir(o.dados()));
+    }
+
+    @Override
     public Pagina<Operacao> listar(FiltroOperacoes filtro, int pagina, int tamanho) {
         List<Operacao> filtradas = porId.values().stream()
                 .filter(o -> filtro.beneficiarioId() == null || filtro.beneficiarioId().equals(o.dados().beneficiarioId()))

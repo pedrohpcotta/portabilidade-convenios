@@ -5,7 +5,7 @@ import com.github.tomakehurst.wiremock.http.HttpHeader;
 import com.github.tomakehurst.wiremock.http.HttpHeaders;
 import com.github.tomakehurst.wiremock.http.Response;
 import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
-import java.time.Instant;
+import java.time.Clock;
 
 /**
  * Faz o WireMock responder como a Central: toda resposta é assinada na hora, com o HmacSigner do backend e o
@@ -20,9 +20,11 @@ public final class AssinaturaResponseTransformer implements ResponseTransformerV
     public enum Modo { VALIDA, CORROMPIDA, OUTRA_REQUISICAO, AUSENTE, TIMESTAMP_VELHO }
 
     private final HmacSigner signer;
+    private final Clock relogio;
 
-    AssinaturaResponseTransformer(HmacSigner signer) {
+    AssinaturaResponseTransformer(HmacSigner signer, Clock relogio) {
         this.signer = signer;
+        this.relogio = relogio;
     }
 
     @Override
@@ -42,7 +44,7 @@ public final class AssinaturaResponseTransformer implements ResponseTransformerV
         if (modo == Modo.AUSENTE) {
             return response;
         }
-        long agora = Instant.now().getEpochSecond();
+        long agora = relogio.instant().getEpochSecond();
         String timestamp = Long.toString(modo == Modo.TIMESTAMP_VELHO ? agora - 301 : agora);
         String assinaturaRequisicao = modo == Modo.OUTRA_REQUISICAO
                 ? signer.assinarRequisicao("GET", "/outra", timestamp, null, null)

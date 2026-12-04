@@ -10,6 +10,8 @@ import br.com.portabilidade.domain.operacao.StatusOperacao;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -156,11 +158,57 @@ class SkipLockedTest extends PersistenciaTestBase {
         assertThat(limitado).containsExactly(primeira, segunda);
     }
 
+    private Optional<UUID> reivindicar(Optional<UUID> somenteId, Set<UUID> ignorar) {
+        return operacoes.reivindicarProximaVencida(StatusOperacao.SOLICITADA, AGORA, somenteId, ignorar)
+                .map(Operacao::id);
+    }
+
+    private Optional<UUID> reivindicarEmTx(Optional<UUID> somenteId, Set<UUID> ignorar) {
+        Optional<UUID> r = tx.execute(s -> reivindicar(somenteId, ignorar));
+        return r;
+    }
+
+    @Test
+    void reivindicacaoPegaUmaSoPulaATravadaEAsIgnoradas() throws Exception {
+        UUID primeira = salvarCom(StatusOperacao.SOLICITADA, T0, "PAR-1");
+        UUID segunda = salvarCom(StatusOperacao.SOLICITADA, T0.plusSeconds(1), "PAR-2");
+        UUID terceira = salvarCom(StatusOperacao.SOLICITADA, T0.plusSeconds(2), "PAR-3");
+        salvarCom(StatusOperacao.SOLICITADA, AGORA.plusMillis(1), "PAR-4");
+        salvarCom(StatusOperacao.PENDENTE, T0, "PAR-5");
+
+        Resultado<Optional<UUID>, Optional<UUID>> r = comLockSegurado(
+                () -> reivindicar(Optional.empty(), Set.of()),
+                () -> reivindicar(Optional.empty(), Set.of(segunda)));
+
+        assertThat(r.vistoPorT1()).contains(primeira);
+        assertThat(r.vistoPorT2()).as("pula a travada e a ignorada").contains(terceira);
+        assertThat(reivindicarEmTx(Optional.empty(), Set.of(primeira, segunda, terceira))).isEmpty();
+    }
+
+    @Test
+    void reivindicacaoPorIdRespeitaLockStatusEVencimento() throws Exception {
+        UUID alvo = salvarCom(StatusOperacao.SOLICITADA, T0, "PAR-1");
+        UUID futura = salvarCom(StatusOperacao.SOLICITADA, AGORA.plusSeconds(1), "PAR-2");
+        UUID pendente = salvarCom(StatusOperacao.PENDENTE, T0, "PAR-3");
+
+        Resultado<Optional<UUID>, Optional<UUID>> r = comLockSegurado(
+                () -> reivindicar(Optional.of(alvo), Set.of()),
+                () -> reivindicar(Optional.of(alvo), Set.of()));
+
+        assertThat(r.vistoPorT1()).contains(alvo);
+        assertThat(r.vistoPorT2()).as("travada: vazio, sem esperar").isEmpty();
+        assertThat(reivindicarEmTx(Optional.of(futura), Set.of())).isEmpty();
+        assertThat(reivindicarEmTx(Optional.of(pendente), Set.of())).isEmpty();
+        assertThat(reivindicarEmTx(Optional.of(alvo), Set.of(alvo))).isEmpty();
+    }
+
     @Test
     void metodosDeLockExigemTransacao() {
         assertThatThrownBy(() -> operacoes.buscarVencidasParaProcessar(StatusOperacao.SOLICITADA, AGORA, 1))
                 .isInstanceOf(IllegalTransactionStateException.class);
         assertThatThrownBy(() -> operacoes.buscarPorIdParaAtualizar(UUID.randomUUID()))
+                .isInstanceOf(IllegalTransactionStateException.class);
+        assertThatThrownBy(() -> reivindicar(Optional.empty(), Set.of()))
                 .isInstanceOf(IllegalTransactionStateException.class);
     }
 }
