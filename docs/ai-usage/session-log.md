@@ -332,6 +332,8 @@ subiu com `POSTGRES_PORT=55432`.
 - `AppProperties.cors` ausente fazia a falha apontar para `cors`, não para `cors.allowedOrigins`. Resolvido com
   `@DefaultValue` (o teste não foi afrouxado).
 
-**Feedback do humano no checkpoint:**
+**Feedback do humano no checkpoint:** "Aprovado. Destaques: I-03 com caminho determinístico além da corrida real; teste de
+mascaramento validado com mutação. Ponto de atenção registrado pela própria IA: TDD não seguido na T4.1 (vermelho só de
+compilação), corrigido a partir da T4.2."
 **Pendências para a próxima fase:** Fase 5 (workers de envio e consulta, listener do `OperacaoSolicitada`), conforme
 `specs/tasks.md`.
