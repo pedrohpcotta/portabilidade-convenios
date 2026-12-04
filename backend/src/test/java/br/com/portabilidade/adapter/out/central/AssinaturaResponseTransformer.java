@@ -12,12 +12,12 @@ import java.time.Instant;
  * {@code X-Signature} da requisição recebida (04 §Resposta). O parâmetro {@code assinatura} do stub escolhe um modo
  * defeituoso para os testes de falha.
  */
-final class AssinaturaResponseTransformer implements ResponseTransformerV2 {
+public final class AssinaturaResponseTransformer implements ResponseTransformerV2 {
 
     static final String NOME = "assinatura-central";
     static final String PARAMETRO = "assinatura";
 
-    enum Modo { VALIDA, CORROMPIDA, OUTRA_REQUISICAO, AUSENTE, TIMESTAMP_VELHO }
+    public enum Modo { VALIDA, CORROMPIDA, OUTRA_REQUISICAO, AUSENTE, TIMESTAMP_VELHO }
 
     private final HmacSigner signer;
 

@@ -23,76 +23,76 @@ import java.time.Duration;
  * WireMock que responde como a Central, com respostas assinadas dinamicamente (08 §WireMock). Os métodos seguem
  * a lista da spec 08; {@link #verificarRequisicoesAssinadas()} confere as requisições que o client mandou.
  */
-final class CentralStub {
+public final class CentralStub {
 
-    static final String SECRET = "segredo-do-stub";
-    static final String KEY_ID = "plataforma-portabilidade";
-    static final HmacSigner SIGNER = new HmacSigner(SECRET, Clock.systemUTC(), Duration.ofSeconds(300));
-    static final String ENVIO = "/operacoes-portabilidade";
-    static final int DELAY_MAIOR_QUE_READ_TIMEOUT_MS = 5_000;
+    public static final String SECRET = "segredo-do-stub";
+    public static final String KEY_ID = "plataforma-portabilidade";
+    public static final HmacSigner SIGNER = new HmacSigner(SECRET, Clock.systemUTC(), Duration.ofSeconds(300));
+    public static final String ENVIO = "/operacoes-portabilidade";
+    public static final int DELAY_MAIOR_QUE_READ_TIMEOUT_MS = 5_000;
 
     private final WireMockExtension wm;
 
-    CentralStub(WireMockExtension wm) {
+    public CentralStub(WireMockExtension wm) {
         this.wm = wm;
     }
 
-    static AssinaturaResponseTransformer transformer() {
+    public static AssinaturaResponseTransformer transformer() {
         return new AssinaturaResponseTransformer(SIGNER);
     }
 
     // ---------- genéricos ----------
 
-    void responder(MappingBuilder requisicao, ResponseDefinitionBuilder resposta, Modo modo) {
+    public void responder(MappingBuilder requisicao, ResponseDefinitionBuilder resposta, Modo modo) {
         wm.stubFor(requisicao.willReturn(resposta.withTransformerParameter(AssinaturaResponseTransformer.PARAMETRO,
                 modo.name())));
     }
 
-    void responder(MappingBuilder requisicao, ResponseDefinitionBuilder resposta) {
+    public void responder(MappingBuilder requisicao, ResponseDefinitionBuilder resposta) {
         responder(requisicao, resposta, Modo.VALIDA);
     }
 
-    static ResponseDefinitionBuilder json(int status, String corpo) {
+    public static ResponseDefinitionBuilder json(int status, String corpo) {
         return aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody(corpo);
     }
 
-    static String erro(String codigo) {
+    public static String erro(String codigo) {
         return "{\"codigo\":\"" + codigo + "\",\"mensagem\":\"Mensagem da Central.\"}";
     }
 
     // ---------- endpoints ----------
 
-    void conveniosRetorna(String corpo) {
+    public void conveniosRetorna(String corpo) {
         responder(get("/convenios"), json(200, corpo));
     }
 
-    void autorizacaoRetorna(String corpo) {
+    public void autorizacaoRetorna(String corpo) {
         responder(post("/autorizacoes"), json(201, corpo));
     }
 
-    void agendaRetorna(String beneficiarioId, String corpo) {
+    public void agendaRetorna(String beneficiarioId, String corpo) {
         responder(get("/beneficiarios/" + beneficiarioId + "/agenda"), json(200, corpo));
     }
 
-    void envioAceita(String protocolo) {
+    public void envioAceita(String protocolo) {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"" + protocolo + "\"}"));
     }
 
-    void envioAceitaComoReplay(String protocolo) {
+    public void envioAceitaComoReplay(String protocolo) {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"" + protocolo + "\"}")
                 .withHeader("Idempotent-Replayed", "true"));
     }
 
-    void envioFalha(int status) {
+    public void envioFalha(int status) {
         envioFalha(status, erro("ERRO_SIMULADO"));
     }
 
-    void envioFalha(int status, String corpo) {
+    public void envioFalha(int status, String corpo) {
         responder(post(ENVIO), json(status, corpo));
     }
 
     /** 1ª chamada: a Central aceita, mas demora mais que o read-timeout; 2ª: replay com o mesmo protocolo. */
-    void envioTimeoutDepoisAceita(String protocolo) {
+    public void envioTimeoutDepoisAceita(String protocolo) {
         String corpo = "{\"protocolo\":\"" + protocolo + "\"}";
         responder(post(ENVIO).inScenario("timeout").whenScenarioStateIs(STARTED).willSetStateTo("aceita"),
                 json(202, corpo).withFixedDelay(DELAY_MAIOR_QUE_READ_TIMEOUT_MS));
@@ -100,7 +100,7 @@ final class CentralStub {
                 json(202, corpo).withHeader("Idempotent-Replayed", "true"));
     }
 
-    void statusPendente(String protocolo, String retryAfter) {
+    public void statusPendente(String protocolo, String retryAfter) {
         ResponseDefinitionBuilder resposta = aResponse().withStatus(204);
         if (retryAfter != null) {
             resposta = resposta.withHeader("Retry-After", retryAfter);
@@ -108,23 +108,50 @@ final class CentralStub {
         responder(get(ENVIO + "/" + protocolo), resposta);
     }
 
-    void statusConfirmada(String protocolo) {
+    public void statusConfirmada(String protocolo) {
         responder(get(ENVIO + "/" + protocolo), json(200,
                 "{\"protocolo\":\"" + protocolo + "\",\"status\":\"CONFIRMADA\",\"motivoRejeicao\":null}"));
     }
 
-    void statusRejeitada(String protocolo, String motivo) {
+    public void statusRejeitada(String protocolo, String motivo) {
         responder(get(ENVIO + "/" + protocolo), json(200,
                 "{\"protocolo\":\"" + protocolo + "\",\"status\":\"REJEITADA\",\"motivoRejeicao\":\"" + motivo
                         + "\"}"));
     }
 
-    void respostaComAssinaturaInvalida() {
+    public void respostaComAssinaturaInvalida() {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"PROT-1\"}"), Modo.CORROMPIDA);
     }
 
-    void respostaAssinadaParaOutraRequisicao() {
+    public void respostaAssinadaParaOutraRequisicao() {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"PROT-1\"}"), Modo.OUTRA_REQUISICAO);
+    }
+
+    public void conveniosFalha(int status) {
+        responder(get("/convenios"), json(status, erro("CENTRAL_INDISPONIVEL")));
+    }
+
+    public void autorizacaoFalha(int status) {
+        responder(post("/autorizacoes"), json(status, erro("CENTRAL_INDISPONIVEL")));
+    }
+
+    /** POST /autorizacoes que demora mais que o read-timeout. */
+    public void autorizacaoLenta(String corpo) {
+        responder(post("/autorizacoes"), json(201, corpo).withFixedDelay(DELAY_MAIOR_QUE_READ_TIMEOUT_MS));
+    }
+
+    public void agendaFalha(String beneficiarioId, int status, String corpo) {
+        responder(get("/beneficiarios/" + beneficiarioId + "/agenda"), json(status, corpo));
+    }
+
+    /** Agenda que demora mais que o read-timeout. */
+    public void agendaLenta(String beneficiarioId, String corpo) {
+        responder(get("/beneficiarios/" + beneficiarioId + "/agenda"),
+                json(200, corpo).withFixedDelay(DELAY_MAIOR_QUE_READ_TIMEOUT_MS));
+    }
+
+    public void agendaComAssinaturaInvalida(String beneficiarioId, String corpo) {
+        responder(get("/beneficiarios/" + beneficiarioId + "/agenda"), json(200, corpo), Modo.CORROMPIDA);
     }
 
     // ---------- verificação do que o client mandou ----------
@@ -133,7 +160,7 @@ final class CentralStub {
      * Toda requisição recebida veio assinada corretamente (o stub refaz o HMAC com o path/query raw, o corpo e a
      * Idempotency-Key recebidos) e com X-Key-Id, X-Correlation-Id e, no envio, Idempotency-Key.
      */
-    void verificarRequisicoesAssinadas() {
+    public void verificarRequisicoesAssinadas() {
         wm.verify(0, anyRequestedFor(anyUrl()).withoutHeader("X-Key-Id"));
         wm.verify(0, anyRequestedFor(anyUrl()).withoutHeader("X-Timestamp"));
         wm.verify(0, anyRequestedFor(anyUrl()).withoutHeader("X-Signature"));

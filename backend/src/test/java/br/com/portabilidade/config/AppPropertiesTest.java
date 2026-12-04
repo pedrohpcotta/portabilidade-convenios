@@ -28,6 +28,7 @@ class AppPropertiesTest {
     private static final List<String> VALIDAS = List.of(
             "app.zone=America/Sao_Paulo",
             "app.credor-cessionario=NOVA-CREDORA-SA",
+            "app.termo-versao=v1",
             "app.central.base-url=http://localhost:8081",
             "app.central.key-id=plataforma-portabilidade",
             "app.central.hmac-secret=segredo",
@@ -64,6 +65,7 @@ class AppPropertiesTest {
             assertThat(ctx).hasNotFailed();
             AppProperties p = ctx.getBean(AppProperties.class);
             assertThat(p.zone()).isEqualTo(ZoneId.of("America/Sao_Paulo"));
+            assertThat(p.termoVersao()).isEqualTo("v1");
             assertThat(p.central().baseUrl()).isEqualTo(URI.create("http://localhost:8081"));
             assertThat(p.central().readTimeout()).isEqualTo(Duration.ofSeconds(3));
             assertThat(p.central().clockSkewTolerance()).isEqualTo(Duration.ofSeconds(300));
@@ -75,7 +77,8 @@ class AppPropertiesTest {
 
     @ParameterizedTest(name = "sem {0}")
     @ValueSource(strings = {"app.central.base-url", "app.central.key-id", "app.central.hmac-secret",
-            "app.central.read-timeout", "app.zone", "app.credor-cessionario"})
+            "app.central.read-timeout", "app.zone", "app.credor-cessionario",
+            "app.termo-versao"})
     void deveFalharSemChaveObrigatoria(String chave) {
         runner.withPropertyValues(com(chave, null)).run(ctx -> falhouPorCausaDe(ctx.getStartupFailure(), chave));
     }

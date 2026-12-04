@@ -4,9 +4,11 @@ import br.com.portabilidade.application.port.out.AutorizacaoRepositoryPort;
 import br.com.portabilidade.domain.autorizacao.Autorizacao;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Violação de {@code uk_autorizacao} sai como {@code UnicidadeVioladaException(AUTORIZACAO)} (D30). */
 @Component
 class AutorizacaoPersistenceAdapter implements AutorizacaoRepositoryPort {
 
@@ -28,7 +30,11 @@ class AutorizacaoPersistenceAdapter implements AutorizacaoRepositoryPort {
         e.aceitoEm = a.aceitoEm();
         e.canal = a.canal();
         e.status = a.status();
-        return paraDominio(repository.saveAndFlush(e));
+        try {
+            return paraDominio(repository.saveAndFlush(e));
+        } catch (DataIntegrityViolationException violacao) {
+            throw ViolacaoDeUnicidade.traduzir(violacao).orElseThrow(() -> violacao);
+        }
     }
 
     @Override

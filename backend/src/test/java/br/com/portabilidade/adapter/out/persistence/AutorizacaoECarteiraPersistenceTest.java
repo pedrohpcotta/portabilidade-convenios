@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import br.com.portabilidade.application.port.out.AutorizacaoRepositoryPort;
 import br.com.portabilidade.application.port.out.CarteiraRepositoryPort;
 import br.com.portabilidade.application.port.out.OperacaoRepositoryPort;
+import br.com.portabilidade.application.port.out.UnicidadeVioladaException;
 import br.com.portabilidade.domain.autorizacao.Autorizacao;
 import br.com.portabilidade.domain.autorizacao.StatusAutorizacao;
 import br.com.portabilidade.domain.operacao.CarteiraRecebivel;
@@ -55,8 +56,10 @@ class AutorizacaoECarteiraPersistenceTest extends PersistenciaTestBase {
     void autorizacaoEUnicaPorBeneficiarioEConvenio() {
         tx.execute(s -> autorizacoes.salvar(autorizacao("123", "CONV-001")));
 
+        // D30/D32: o adapter identifica uk_autorizacao pelo nome e traduz para a exceção da aplicação.
         assertThatThrownBy(() -> tx.execute(s -> autorizacoes.salvar(autorizacao("123", "CONV-001"))))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfSatisfying(UnicidadeVioladaException.class,
+                        e -> assertThat(e.restricao()).isEqualTo(UnicidadeVioladaException.Restricao.AUTORIZACAO));
     }
 
     @Test

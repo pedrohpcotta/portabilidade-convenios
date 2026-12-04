@@ -39,6 +39,7 @@ springdoc:
 app:
   zone: America/Sao_Paulo
   credor-cessionario: "NOVA-CREDORA-SA"
+  termo-versao: v1                 # versão do termo de consentimento aceito no opt-in (CA-01.4, D37)
   central:
     base-url: ${CENTRAL_BASE_URL}
     key-id: ${CENTRAL_KEY_ID}

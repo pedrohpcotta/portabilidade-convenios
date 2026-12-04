@@ -19,6 +19,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("app")
 public record AppProperties(@NotNull ZoneId zone,
                             @NotBlank String credorCessionario,
+                            @NotBlank String termoVersao,
                             @NotNull @Valid Central central,
                             @NotNull @Valid Envio envio,
                             @NotNull @Valid Consulta consulta,
