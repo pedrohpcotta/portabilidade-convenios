@@ -628,7 +628,8 @@ backend. A fase foi planejada em plan mode (D68–D73 aprovadas com o plano). A 
 - T8.5: simulação do avaliador.
 
 **Testes:** backend 578 (eram 575: `ConfiguracaoApiTest` ×2, `UseCaseConfigTest`); central-mock 125; frontend 138
-(eram 134). Vistos vermelhos antes da implementação:
+(eram 134). CI verde: https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47416148294 (commit
+`4bd64c5`); tag `v1.0.0` no commit deste link. Vistos vermelhos antes da implementação:
 - `ConfiguracaoApiTest`, por asserção (esqueleto devolvendo vazio);
 - os três testes novos do front (credor do endpoint, versão do termo, beneficiário no detalhe);
 - `UseCaseConfigTest`;
