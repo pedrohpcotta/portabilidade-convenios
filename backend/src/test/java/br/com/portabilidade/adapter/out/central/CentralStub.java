@@ -95,6 +95,17 @@ public final class CentralStub {
                 json(202, "{\"protocolo\":\"" + protocolo + "\"}"));
     }
 
+    /** Como {@link #envioAceitaPara}, mas a Central demora {@code atrasoMs} (deixa dois workers se sobreporem). */
+    public void envioAceitaParaComAtraso(UUID operacaoId, String protocolo, int atrasoMs) {
+        responder(post(ENVIO).withHeader("Idempotency-Key", equalTo(operacaoId.toString())),
+                json(202, "{\"protocolo\":\"" + protocolo + "\"}").withFixedDelay(atrasoMs));
+    }
+
+    public void statusPendenteComAtraso(String protocolo, String retryAfter, int atrasoMs) {
+        responder(get(ENVIO + "/" + protocolo),
+                aResponse().withStatus(204).withHeader("Retry-After", retryAfter).withFixedDelay(atrasoMs));
+    }
+
     public void envioAceitaComoReplay(String protocolo) {
         responder(post(ENVIO), json(202, "{\"protocolo\":\"" + protocolo + "\"}")
                 .withHeader("Idempotent-Replayed", "true"));
