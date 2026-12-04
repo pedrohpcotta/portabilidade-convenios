@@ -197,9 +197,71 @@ não houve revisão independente.
   (`respostaInvalidaComCorpoTruncadoSemProcessar`), que especificava o comportamento revogado, foi **substituído** pelo
   novo por decisão do humano (mudança de spec, não enfraquecimento). O novo foi escrito antes e visto falhando (veio 200 sem
   processar). Spec 04 e decisions-log atualizados. central-mock: 117/117.
-- **CI do commit do session-log (`042a7a4`):** conferido a pedido do humano. O push chegou ao remoto, mas **não disparou
-  nenhum run** (0 check-runs no commit), na mesma janela em que a API do GitHub devolvia 502. O workflow não tem
-  `workflow_dispatch` para reexecutar. O conteúdo (só docs) fica coberto pelo run do commit seguinte (ajuste da I3).
+- **CI do commit do session-log (`042a7a4`):** conferido a pedido do humano. Verde:
+  https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47240270563 (o ajuste da I3, `9c19cd5`, também:
+  https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47240928991).
+  _Correção:_ a primeira versão desta linha dizia que o push "não disparou nenhum run". Foi **conclusão errada da IA**:
+  os runs foram criados com atraso (a API do GitHub estava devolvendo 502), depois que a IA tinha parado de esperar
+  (150 s). A IA percebeu isso na Fase 3, ao listar os runs de novo. Lição: "ainda não apareceu" não é "não existe";
+  conferir de novo antes de registrar como fato.
 - **Revisão independente:** adiada pelo humano para o **fim da Fase 5**, cobrindo o backend inteiro.
 
 **Pendências para a próxima fase:** Fase 3 (cliente da Central), começando em plan mode.
+
+### Fase 3 — Backend: cliente da Central · 2026-12-03
+**Tasks concluídas:** itens do Checkpoint 2 (I3 com corpo truncado, CI, revisão adiada) + plano (plan mode, aprovado com
+D22–D29) + commit de docs + T3.1, T3.3, T3.2, T3.4 e T3.5, nesta ordem.
+**Testes:** backend 358 (eram 225), central-mock 125 (eram 117), todos verdes. `./mvnw -B -ntp clean verify` na raiz:
+BUILD SUCCESS.
+**CI:** verde no push da fase (`f87e6b9`), https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47242951337 (Java 2m46s, Frontend 17s)
+
+**Testes primeiro (pedido do humano):**
+| Task | Ponto | Vermelho mostrado |
+|---|---|---|
+| T3.1 | Binding e validação de `app.*`, connect/read-timeout | 16/16 (depois de fortalecer os negativos, ver erros) |
+| T3.3 | U-07: 52 casos (status, Retry-After, 204, transporte, JSON, campo obrigatório) | 52/52 |
+| T3.2 | U-06 (RFC 4231, adulteração, janela, `MessageDigest.isEqual` via ArchUnit), golden vectors, interceptor | 31 de 34. Os verdes eram os 2 testes do **arquivo** de vetores (existência/igualdade), que não dependem do signer |
+| T3.4 + T3.5 | Contrato do caminho feliz (9) e de falhas (37) contra o WireMock | 46/46, escritos todos antes do client |
+
+**Pedidos do humano para a fase e onde estão:**
+- Golden vectors (D22): `scripts/gerar-hmac-vectors.sh` (openssl + jq, determinístico) grava o mesmo
+  `hmac-test-vectors.json` no backend e no central-mock: GET sem corpo, POST com corpo e Idempotency-Key, path com query,
+  401 assinada com `""`, 202 amarrada ao POST, 204 sem corpo, campo `assinatura`. O signer do mock passou de primeira
+  (8/8), o que valida o gerador contra uma implementação existente. O do backend foi escrito do zero e passou depois.
+  `HmacVectorsTest#arquivoEIdenticoAoDoCentralMock` compara os dois arquivos byte a byte.
+- Verificação antes de desserializar, amarrada à requisição de origem (D27): o `HmacClientInterceptor` assina e verifica
+  com a **mesma** assinatura que acabou de gerar. Testes com resposta assinada para outra requisição, corpo alterado,
+  timestamp velho e headers ausentes, inclusive num 422.
+- `CentralStub` com `ResponseTransformerV2` global que assina cada resposta com o `HmacSigner` do backend.
+- U-07 com todas as linhas pedidas (429 + Retry-After, 418, 204 sem Retry-After, Retry-After inválido, protocolo vazio,
+  connection refused), repetidas pela rede em `CentralConveniosHttpClientFalhasTest`.
+- Timeouts de verdade: `fixedDelay` de 5 s contra read-timeout de 3 s → `CentralTimeoutException` em 3,01 s (dentro de
+  `assertTimeoutPreemptively` de 6 s). Connection refused numa porta fechada: < 1 s.
+- Idempotency-Key e X-Correlation-Id: depois de **cada** teste do client, `verify` do WireMock garante que nenhuma
+  requisição saiu sem X-Key-Id/X-Timestamp/X-Signature/X-Correlation-Id (nem envio sem Idempotency-Key), e o stub refaz o
+  HMAC de cada requisição recebida. O timeout seguido de aceite confere as duas tentativas com a mesma chave.
+
+**Mutações conferidas:** sem a verificação da resposta no interceptor, 6 testes de falha quebram; sem `setReadTimeout`,
+os 2 testes de timeout estouram o `assertTimeoutPreemptively`.
+
+**Decisões tomadas durante a fase:** D22–D29 (`decisions-log.md`), aprovadas com o plano. Na implementação:
+- **T3.3 antes da T3.2:** o interceptor da T3.2 lança `CentralRespostaInvalidaException`, que nasce na T3.3. Os commits
+  seguem essa ordem e a da T3.3 explica o motivo.
+- A fábrica estática do client ficou em `RestClientConfig.centralConveniosClient(...)`, não no adapter: a dependência
+  vai de `config` para o adapter, nunca ao contrário. Os testes montam exatamente a pilha de produção sem subir o Spring.
+- `ClockConfig` (`Clock.system(app.zone)`), já previsto na spec 02, entrou na T3.4 porque o client precisa dele.
+- O corpo das requisições é serializado uma única vez em bytes: o que o interceptor assina é exatamente o que vai na rede.
+
+**Problemas/erros da IA e correções:**
+- Os testes negativos do `AppProperties` usavam `hasFailed()` e passavam por qualquer motivo (13 de 14 já estavam
+  "verdes" contra o esqueleto, que falhava por nem ter `@ConfigurationProperties`). Foram fortalecidos para exigir a falha de validação **daquele** campo; aí os 14 ficaram
+  vermelhos pelo motivo certo.
+- A suíte do backend quebrou no surefire com `TestcontainersConfiguration 5 (wrong name …)`. Causa: o repositório fica
+  em `~/Documents`, sincronizado pelo iCloud, que criou cópias como `Classe 2.class` dentro de `target/` (239 arquivos;
+  também há `.git/index 2` e `.git/index 3`). Resolvido com `./mvnw clean`. **Risco para o humano decidir:** manter o
+  repositório numa pasta sincronizada pode voltar a corromper `target/` ou `.git/`. Sugestão: mover para fora do
+  iCloud.
+- A conclusão errada sobre o CI da Fase 2 (corrigida acima).
+
+**Feedback do humano no checkpoint:** _(pendente)_
+**Pendências para a próxima fase:** Fase 4 (conforme `specs/tasks.md`).
