@@ -1,8 +1,9 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { comBeneficiario, useBeneficiarioAtual } from './useBeneficiarioAtual'
 
@@ -42,7 +43,16 @@ export function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-6">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="space-y-4" aria-busy="true" aria-label="Carregando a tela">
+              <Skeleton className="h-8 w-64" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )

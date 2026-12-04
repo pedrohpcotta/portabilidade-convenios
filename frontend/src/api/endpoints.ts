@@ -4,8 +4,11 @@ import type {
   AutorizacaoRequest,
   AutorizacaoResponse,
   Convenio,
+  ItemCarteira,
   OperacaoRequest,
   OperacaoResponse,
+  PaginaOperacoes,
+  StatusOperacao,
 } from './types'
 
 const id = encodeURIComponent
@@ -46,3 +49,23 @@ export const reconsultarOperacao = (operacaoId: string) =>
   apiFetch<OperacaoResponse>(`/operacoes/${id(operacaoId)}/reconsulta`, {
     method: 'POST',
   })
+
+export interface FiltroOperacoes {
+  beneficiarioId: string
+  status: StatusOperacao[]
+  page: number
+  size: number
+}
+
+/** `status` vai repetido (`status=A&status=B`); beneficiário vazio = todos (spec 05). */
+export const listarOperacoes = (f: FiltroOperacoes) => {
+  const params = new URLSearchParams()
+  if (f.beneficiarioId) params.set('beneficiarioId', f.beneficiarioId)
+  for (const s of f.status) params.append('status', s)
+  params.set('page', String(f.page))
+  params.set('size', String(f.size))
+  return apiFetch<PaginaOperacoes>(`/operacoes?${params}`)
+}
+
+export const consultarCarteira = (beneficiarioId: string) =>
+  apiFetch<ItemCarteira[]>(`/carteira?beneficiarioId=${id(beneficiarioId)}`)
