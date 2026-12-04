@@ -27,8 +27,8 @@ server:
 
 logging:
   pattern:
-    # correlationId do MDC (CorrelationIdFilter) em toda linha de log (RNF-08).
-    level: "%5p [%X{correlationId:-}]"
+    # correlationId do MDC (CorrelationIdFilter) em toda linha de log (RNF-08); operacaoId nos workers.
+    level: "%5p [%X{correlationId:-}] [op:%X{operacaoId:-}]"
 
 management:
   endpoints:

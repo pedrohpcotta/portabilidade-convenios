@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
@@ -62,7 +63,8 @@ public class ConsultarStatusOperacaoUseCase implements ConsultarStatusOperacao {
     }
 
     @Override
-    public Optional<UUID> processarProxima(Optional<UUID> somenteId, Set<UUID> ignorar) {
+    public Optional<UUID> processarProxima(Optional<UUID> somenteId, Set<UUID> ignorar,
+                                           Consumer<UUID> aoReivindicar) {
         return transacao.execute(status -> {
             Optional<Operacao> reivindicada = operacoes.reivindicarProximaVencida(StatusOperacao.PENDENTE, agora(),
                     somenteId, ignorar);
@@ -70,6 +72,7 @@ public class ConsultarStatusOperacaoUseCase implements ConsultarStatusOperacao {
                 return Optional.<UUID>empty();
             }
             Operacao op = reivindicada.get();
+            aoReivindicar.accept(op.id());
             try {
                 List<EventoOperacao> novos = consultar(op);
                 operacoes.salvar(op);

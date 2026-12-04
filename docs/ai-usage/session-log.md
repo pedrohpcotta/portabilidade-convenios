@@ -427,5 +427,7 @@ certo; fica o registro de que reiniciar o mock com operações em andamento leva
   das requisições ao fim do teste deixou de checar a janela de tempo (que é testada no client, U-06), senão as
   requisições do início de um teste que avança 10 min ficavam "velhas".
 
-**Feedback do humano no checkpoint:**
+**Feedback do humano no checkpoint:** "Aprovado. Evidências fortes: integração real com os 7 cenários, teste de caos sem
+duplicatas, mutações provando SKIP LOCKED e isolamento de falhas. Revisão independente do backend feita em sessão
+separada (ver docs/ai-usage/reviews/)."
 **Pendências para a próxima fase:** Fase 6 (frontend: base, opt-in e agenda), conforme `specs/tasks.md`.
