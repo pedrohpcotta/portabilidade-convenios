@@ -446,3 +446,74 @@ separada (ver docs/ai-usage/reviews/)."
 
 **Pendências para a próxima fase:** achados da revisão independente (quando o relatório chegar); depois a Fase 6
 (frontend: base, opt-in e agenda), conforme `specs/tasks.md`.
+
+### Fase 6 — Frontend: base, opt-in e agenda · 2026-12-04
+**Contexto:** o humano liberou a Fase 6 com a revisão independente do backend (`docs/ai-usage/reviews/
+revisao-backend-fase5.md`) ainda pendente, porque o arquivo não está no repositório. Os achados dela continuam em aberto.
+**Tasks concluídas:** plano em plan mode (aprovado com D52–D56); um commit de backend para o contrato OpenAPI; T6.1 a
+T6.4, um commit por task; uma correção de texto achada no navegador.
+**Testes:** backend 573 (eram 567), central-mock 125, frontend 65 (vitest + RTL + MSW). `./mvnw clean verify`, `npm run
+lint`, `typecheck`, `build` e `gen:api:check` verdes.
+
+**Pedidos do humano para a fase e onde estão:**
+- **Tipos gerados (D52):** `openapi-typescript` (dev) com `npm run gen:api`, que atualiza o snapshot `frontend/openapi.json`
+  com o backend no ar e gera `src/api/schema.d.ts`. `src/api/types.ts` só tem aliases. O CI roda `gen:api:check`
+  offline (diff vazio), e o `OpenApiSnapshotTest` do backend quebra se o contrato mudar sem regenerar o snapshot.
+  - Para os tipos servirem, o backend passou a publicar `required`/`null` (D53), `ProblemDetail` com o enum de
+    `ErrorCode` e o enum `MotivoRejeicao` (D54). Antes disso, tudo saía opcional e sem os códigos de erro.
+  - O nulo foi conferido contra respostas reais: um nulo não declarado quebra, e todo campo declarado anulável precisa
+    aparecer nulo em alguma resposta.
+- **`lib/errorMessages.ts`:** mensagem para todo `ErrorCode`, motivo de rejeição e motivo de inelegibilidade. O teste lê o
+  `openapi.json` e falha se surgir um código sem mensagem. O tipo `Record` também faz o `tsc` falhar.
+- **QueryClient:** sem retry em 4xx e até 2 retries em 5xx/rede (contado no MSW: 503 e rede = 3 chamadas; 403/404 = 1).
+  Query keys centralizadas em `api/queryKeys.ts`. Toast global para mutation sem tratamento local.
+- **`beneficiarioId` na URL:** `?beneficiarioId=` ou o `:beneficiarioId` do caminho, num campo do header preservado nos
+  links. Tela de opt-in com Dialog de consentimento. Agenda com seleção, rodapé de total e tooltip de inelegibilidade.
+- **MSW com fixtures reais:** `frontend/scripts/capturar-fixtures.sh` (D56) captura do backend + mock rodando: convênios,
+  autorizações, agenda com `STATUS_NAO_ABERTA` e `EM_OPERACAO_LOCAL`, e os ProblemDetails reais de 400, 403 e 503. O
+  `DATA_PASSADA` não aparece porque o mock só gera datas futuras.
+- **Testes F-01 e F-06 e testes do client:** ApiError a partir do ProblemDetail real, rede → `REDE_INDISPONIVEL`,
+  `X-Correlation-Id` UUID novo por requisição. O MSW roda com `onUnhandledFrame: 'error'`; conferi com o backend real no
+  ar que uma rota sem handler não chega à rede.
+- **Acessibilidade:** labels em todos os campos, foco entra no Dialog e volta ao gatilho com Esc, aceite e checkboxes da
+  agenda marcados por Tab + Espaço, tooltip num botão focável (um checkbox desabilitado não recebe foco), e o rodapé com
+  `aria-live`.
+
+**Verificação no navegador (Chrome, backend + mock reais):** estado vazio, validação do aceite no Dialog, opt-in com
+toast e "Ver agenda", agenda real com total correto (2 parcelas, R$ 619,07), tooltips das inelegíveis e 403 com o CTA
+"Registrar autorização". Nenhum erro no console.
+- **Achado:** uma parcela já Portada (operação CONCLUIDA) mostrava "operação em andamento". O backend marca
+  `EM_OPERACAO_LOCAL` para toda operação não rejeitada, com prioridade pela D3. A mensagem foi corrigida para "em
+  andamento ou concluída".
+
+**Decisões tomadas durante a fase:** D52–D56 (`decisions-log.md`). Na implementação:
+- O `openapi-typescript` declara peer `typescript ^5`. Um `overrides` no `package.json` o faz usar o TS 6 do projeto, e a
+  geração foi conferida.
+- Os anuláveis do OpenAPI ficaram num mapa do `OpenApiConfig`, e não em `@Schema(nullable)` como dizia o plano: os
+  records do domínio não podem depender do Swagger.
+- Convênio em `NativeSelect` do shadcn (select nativo), e não no Select do Radix: acessível sem esforço e testável no
+  jsdom. O `select.tsx` do Radix foi removido.
+- `Toaster` direto do `sonner`: o componente do shadcn puxaria `next-themes`, que não está aprovado.
+- Datas com `Intl.DateTimeFormat` (`America/Sao_Paulo`), e não `date-fns`, que não tem fuso sem outro pacote.
+- Nova operação é um placeholder até a Fase 7: mostra as parcelas recebidas e, sem `state`, volta à agenda (spec 07).
+
+**Problemas/erros da IA e correções:**
+- **TDD:** na T6.1 o primeiro vermelho foi de módulo inexistente (o mesmo problema da T4.1). Criei esqueletos que
+  compilam e só implementei depois de ver os 25 testes falharem por asserção. Da T6.2 em diante os esqueletos vieram
+  primeiro: 14, 12 e 13 vermelhos por asserção.
+- O teste "mutation tratada não gera toast" passava por vacuidade e depois falhou por vazamento do store global do
+  sonner entre testes. Virou um spy em `toast.error`, com `toast.dismiss()` no `afterEach`.
+- O `R$` entrou cru numa `RegExp` de teste (o `$` é âncora); corrigido com escape.
+- O MSW v3 renomeou `onUnhandledRequest` para `onUnhandledFrame` (o typecheck pegou). O jsdom não tem `ResizeObserver`
+  (usado pelo Checkbox do Radix): entrou um polyfill mínimo no setup.
+- `setState` dentro de `useEffect` no campo do header (lint): trocado por `key` no componente.
+- Espaço não separável literal em dois testes (lint `no-irregular-whitespace`): trocado por ` `.
+
+**Dívidas registradas:**
+- Bundle de 419 kB num chunk só (aviso do Vite acima de 500 kB minificado sem gzip); code-splitting por rota fica para
+  depois.
+- `DATA_PASSADA` sem fixture real (o mock não gera); está coberto pelo teste de mensagens.
+
+**Feedback do humano no checkpoint:**
+**Pendências para a próxima fase:** achados da revisão independente do backend (quando o relatório chegar); Fase 7
+(nova operação, acompanhamento e auditoria).
