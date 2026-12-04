@@ -534,3 +534,79 @@ da I-03 detectada pelo CI, reproduzida com teste antes da correção e não masc
 não preenchidas (a mensagem do checkpoint trazia o campo em branco).
 **Pendências para a próxima fase:** achados da revisão independente do backend (quando o relatório chegar); Fase 7
 (nova operação, acompanhamento e auditoria).
+
+### Fase 7 — Frontend: operação, acompanhamento, auditoria e carteira · 2026-12-04
+**Contexto:** antes da fase, o humano pediu o feedback do Checkpoint 6, o registro do `overrides` do openapi-typescript
+(feito, decisions-log) e push com CI verde (run 47381168657). A revisão independente
+(`docs/ai-usage/reviews/revisao-backend-fase5.md`) continua fora do repositório (nem local, nem no origin, nem no
+disco); o humano decidiu seguir para a Fase 7 e tratá-la depois.
+
+**Tasks concluídas:** plano em plan mode (aprovado com D57–D65); fixtures reais; T7.1 a T7.4, um commit cada (mais um
+`style` corrigindo a formatação da T7.1); `docs/demo-roteiro.md` executado contra a stack.
+
+**Testes:** frontend 134 (eram 65); backend 575 e central-mock 125, sem mudança. `./mvnw clean verify`, `npm run lint`,
+`typecheck`, `build` (sem o aviso de chunk) e `gen:api:check` verdes. Todas as suítes novas foram vistas vermelhas por
+asserção antes da implementação.
+
+**Pedidos do humano para a fase e onde estão:**
+- Idempotency-Key em `useRef`, regenerada só quando seleção ou conta mudam, com teste nos dois sentidos:
+  `useChaveIdempotencia` (D57) + `NovaOperacaoPage.test.tsx` (mesma chave após erro sem mudança; chave nova ao mudar a
+  conta; outra seleção → outra chave).
+- F-02 (duplo clique), F-03 (503 e rede repetem com a mesma chave; 4xx não repete), F-07, toast "Solicitação já
+  registrada" com `Idempotent-Replayed` (D58).
+- Polling de 2 s até `terminal` (F-04: exatamente 3 GETs e nenhum depois); stepper distinguindo rejeição no envio e na
+  consulta (D60); contagem "Nova consulta / Novo envio à Central em X s" (D61); alertas e ações com a trilha revalidada
+  depois (F-05, D62).
+- EventTimeline com detalhe JSON expansível e tradução de todo `TipoEvento` (teste lê o `openapi.json`).
+- Auditoria (filtros por beneficiário e vários status, paginação, polling de 5 s, estado na URL, D63) e Carteira.
+- Code splitting com `React.lazy` por rota (D65): chunk principal de 673 kB (212 kB gzip, com aviso) para 476 kB (153 kB
+  gzip), zod só nas telas com formulário, sem aviso no build.
+- `docs/demo-roteiro.md` (~10 min, seis cenários + fechamento) executado no Chrome; o resultado por cenário está no fim
+  do documento.
+
+**Fixtures (D64):** `capturar-fixtures.sh` captura do backend + mock reais 21 arquivos novos: criação, replay, 409, 422,
+404, LENTO em PENDENTE e CONCLUIDA, carteira, REJ, RECUSA, TIMEOUT (`replay=true`), INDISP (instável, FALHA_ENVIO,
+409 da ação errada e o reenvio), EXPIRADA e reconsulta (backend reiniciado com `APP_CONSULTA_PRAZO_MAXIMO=15s` só para
+essa captura) e uma página da auditoria.
+
+**Decisões tomadas durante a fase:** D57–D65 aprovadas com o plano. Na implementação:
+- D66: credor cessionário da tela 3 por `VITE_CREDOR_CESSIONARIO` (nenhum endpoint o expõe antes da criação).
+- D67: o aviso de instabilidade usa "último evento é uma tentativa que falhou", não "tentativas > 0" da spec 07. O
+  `tentativasConsulta` conta também as consultas normais que voltam pendente (a fixture real do LENTO concluída tem 6
+  e nenhuma falha), e a regra literal acusaria instabilidade numa operação saudável. **Para revisão humana**, por
+  divergir do texto da spec.
+
+**Problemas/erros da IA e correções:**
+- **Prettier sem configuração:** na T7.1 a IA rodou `npx prettier` (o projeto não tem config), que aplicou aspas duplas,
+  ponto e vírgula e 80 colunas; isso entrou no commit da T7.1. Na T7.2 um `prettier --write src` reformatou o projeto
+  inteiro, incluindo o `schema.d.ts` gerado e os componentes shadcn. Corrigido: arquivos alheios restaurados do HEAD,
+  os da fase formatados com uma config equivalente ao estilo do repo (aspas simples, sem `;`, 120 colunas, fora do
+  repositório) e um commit `style` separado para a T7.1.
+- **Espaço não separável literal nos testes** (lint `no-irregular-whitespace`), quatro vezes: o ` ` que a IA
+  escreve no comando é decodificado antes de chegar ao arquivo. Corrigido com um script que troca o caractere pelo
+  escape.
+- **Fixture da 422 de chave reutilizada:** o script pegava a mesma parcela duas vezes (corpo igual → replay 200);
+  passou a usar a segunda elegível.
+- **Teste de teclado no `<summary>`:** o jsdom não simula Enter/Espaço nele. O teste prova o foco pelo Tab e a abertura
+  pelo clique; o Enter foi conferido no Chrome.
+- **Asserção ambígua:** depois da timeline, a conta mascarada aparece também na trilha; o teste do card passou a
+  olhar o campo "Conta".
+- **Roteiro escrito antes de executar:** a execução mostrou que o backoff tem *full jitter* (a contagem não cresce
+  sempre) e que os tempos eram outros (INDISP ~25 s, LENTO 60–90 s). O roteiro foi corrigido.
+- **Pedido negado:** para mostrar o trigger append-only, a IA tentou um `UPDATE operacao_evento` via psql (o trigger
+  recusaria); o modo automático negou e o CLAUDE.md proíbe UPDATE nessa tabela. Não repetido; o roteiro aponta a
+  migration V3 e o teste I-22.
+
+**Execução do roteiro (Chrome, stack real, falhas aleatórias do mock desligadas):** os seis cenários chegaram ao estado
+esperado (feliz 12 s, REJ 5 s, INDISP falha em 24 s e Reenviar retoma, TIMEOUT com `replay=true` em 7 s, LENTO 90 s
+com 21 GETs e auditoria ao vivo, INVALIDA 8 s), sem erros no console.
+
+**Dívidas registradas:**
+- No detalhe (`/operacoes/:id`), o "Beneficiário atual" do header fica vazio (a rota não tem o beneficiário).
+- Chunk principal com 476 kB, abaixo do limite de 500 kB mas com pouca folga; separar vendors seria o próximo passo.
+- Revisão independente do backend ainda não tratada (arquivo ausente).
+- Mock em "modo demo" (`habilitada: false`) na stack local até `POST /admin/simulacao/reset`.
+
+**Feedback do humano no checkpoint:**
+**Pendências para a próxima fase:** revisão independente do backend (quando o arquivo chegar); Fase 8 (empacotamento e
+documentação).
