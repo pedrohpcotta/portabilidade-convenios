@@ -1,5 +1,12 @@
 import { apiFetch, requisitar } from './client'
-import type { AgendaConsultada, AutorizacaoRequest, AutorizacaoResponse, Convenio } from './types'
+import type {
+  AgendaConsultada,
+  AutorizacaoRequest,
+  AutorizacaoResponse,
+  Convenio,
+  OperacaoRequest,
+  OperacaoResponse,
+} from './types'
 
 const id = encodeURIComponent
 
@@ -14,3 +21,11 @@ export const registrarAutorizacao = (req: AutorizacaoRequest) =>
 
 export const consultarAgenda = (beneficiarioId: string) =>
   apiFetch<AgendaConsultada>(`/beneficiarios/${id(beneficiarioId)}/agenda`)
+
+/** 202 = nova; 200 + `Idempotent-Replayed: true` = replay (spec 05). A chave vem de fora (D57). */
+export const criarOperacao = (req: OperacaoRequest, idempotencyKey: string) =>
+  requisitar<OperacaoResponse>('/operacoes', {
+    method: 'POST',
+    corpo: req,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })

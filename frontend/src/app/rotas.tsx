@@ -15,6 +15,7 @@ export const rotas: RouteObject[] = [
       { index: true, element: <BeneficiarioPage /> },
       { path: 'beneficiarios/:beneficiarioId/agenda', element: <AgendaPage /> },
       { path: 'beneficiarios/:beneficiarioId/operacoes/nova', element: <NovaOperacaoPage /> },
+      { path: 'operacoes/:id', element: <EmConstrucao titulo="Operação" /> },
       { path: 'auditoria', element: <EmConstrucao titulo="Painel de auditoria" /> },
       { path: 'carteira', element: <EmConstrucao titulo="Carteira" /> },
     ],

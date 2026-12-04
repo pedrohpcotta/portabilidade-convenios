@@ -40,7 +40,7 @@ export function criarQueryClient(opcoes: { retryDelay?: number } = {}): QueryCli
         refetchOnWindowFocus: false,
       },
       // Cada mutation decide o próprio retry (a de operação, na Fase 7, repete com a mesma Idempotency-Key).
-      mutations: { retry: false },
+      mutations: { retry: false, retryDelay: opcoes.retryDelay ?? atrasoPadrao },
     },
   })
 }

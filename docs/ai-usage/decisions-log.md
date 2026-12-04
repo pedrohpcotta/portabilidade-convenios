@@ -123,6 +123,7 @@ exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Tes
 | D63 | Estado da auditoria | Filtros e página na URL; status em `fieldset` de checkboxes; polling 5 s com `keepPreviousData` |
 | D64 | Fixtures das telas novas | Capturadas do backend real pelo `capturar-fixtures.sh`; a `EXPIRADA` com o backend em `APP_CONSULTA_PRAZO_MAXIMO=15s` e o prefixo `LENTO` |
 | D65 | Code splitting | `React.lazy` por página com `Suspense` no `Layout`; critério: build sem o aviso de chunk > 500 kB |
+| D66 | Credor cessionário na tela 3 (nenhum endpoint o expõe antes da criação) | `VITE_CREDOR_CESSIONARIO`, com o default do backend (`NOVA-CREDORA-SA`), no mesmo padrão do `VITE_API_URL`; é só informação, e o detalhe mostra o valor real do `OperacaoResponse`. Levantada na implementação da T7.1 |
 
 ### 2026-12-04 — `overrides` do openapi-typescript para o TypeScript 6
 - **Origem:** levantado pela IA na Fase 6 (D52); o humano pediu o registro no Checkpoint 6.
