@@ -25,8 +25,8 @@ public class SimulacaoHttp {
     }
 
     /**
-     * Aplica as falhas que acontecem antes de processar: lança a exceção da falha ou, no caso da assinatura errada,
-     * só marca a resposta para sair corrompida e deixa o chamador processar normalmente (I3).
+     * Aplica as falhas que acontecem antes de processar: lança a exceção da falha ou, na resposta inválida, só marca a
+     * resposta para sair danificada (assinatura errada ou corpo truncado) e deixa o chamador processar normalmente (I3).
      */
     public void aplicarAntesDeProcessar(Falha falha, HttpServletRequest request) {
         switch (falha) {
@@ -44,9 +44,10 @@ public class SimulacaoHttp {
             case RESPOSTA_INVALIDA -> {
                 log.info("Simulação: resposta inválida em {}", request.getRequestURI());
                 if (simulacao.corpoMalformado()) {
-                    throw new RespostaMalformadaException();
+                    request.setAttribute(HmacHeaders.ATRIBUTO_TRUNCAR_CORPO, Boolean.TRUE);
+                } else {
+                    corromperAssinatura(request);
                 }
-                corromperAssinatura(request);
             }
             default -> {
                 // NENHUMA ou TIMEOUT_APOS_PROCESSAR: nada antes de processar.

@@ -85,6 +85,12 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 **Checkpoint 1:** I1, I2, I4, I5 e I6 aprovadas pelo humano. I3 alterada (ver a linha acima), com teste escrito antes e
 visto falhando.
 
+**Checkpoint 2:** o humano estendeu a I3 à variante do **corpo truncado**: o endpoint também processa normalmente e só a
+resposta vem danificada; no POST, o retry com a mesma chave recebe o protocolo verdadeiro com `Idempotent-Replayed: true`.
+Detalhe de implementação decidido pela IA: o status real do endpoint é mantido (202 no POST, e não mais 200) e a
+assinatura é válida sobre os bytes truncados, para que o defeito fique só no corpo. O truncamento saiu do handler de
+exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Teste escrito antes e visto falhando.
+
 ### 2026-12-03 — Revisão da Fase 2 (backend: domínio e persistência)
 - **Origem:** D15 e D16 (parte) vieram de pedido do humano no Checkpoint 1 (todo método retornando
   `List<EventoOperacao>`, assinaturas com `LimitesConsulta` e `agora`). As demais lacunas foram levantadas pela IA no plano

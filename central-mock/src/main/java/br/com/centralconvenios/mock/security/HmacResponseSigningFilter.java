@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.Arrays;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -35,6 +36,9 @@ public class HmacResponseSigningFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(request, resposta);
         } finally {
+            if (Boolean.TRUE.equals(request.getAttribute(HmacHeaders.ATRIBUTO_TRUNCAR_CORPO))) {
+                truncar(resposta);
+            }
             String timestamp = String.valueOf(clock.instant().getEpochSecond());
             String assinatura = signer.assinarResposta(resposta.getStatus(), timestamp,
                     request.getHeader(HmacHeaders.SIGNATURE), resposta.getContentAsByteArray());
@@ -45,6 +49,16 @@ public class HmacResponseSigningFilter extends OncePerRequestFilter {
             resposta.setHeader(HmacHeaders.SIGNATURE, assinatura);
             resposta.copyBodyToResponse();
         }
+    }
+
+    /** Mantém só a primeira metade do corpo: o JSON fica inválido, o status e a assinatura continuam corretos. */
+    private static void truncar(ContentCachingResponseWrapper resposta) throws IOException {
+        byte[] corpo = resposta.getContentAsByteArray();
+        if (corpo.length < 2) {
+            return;
+        }
+        resposta.resetBuffer();
+        resposta.getOutputStream().write(Arrays.copyOf(corpo, corpo.length / 2));
     }
 
     /** Troca o primeiro caractere por outro do alfabeto Base64: continua Base64 válido, mas não bate. */

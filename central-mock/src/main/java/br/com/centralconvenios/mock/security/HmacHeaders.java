@@ -10,6 +10,8 @@ public final class HmacHeaders {
 
     /** Atributo de requisição: a simulação pede que a assinatura da resposta seja corrompida (D9). */
     public static final String ATRIBUTO_CORROMPER_ASSINATURA = HmacHeaders.class.getName() + ".corromper";
+    /** Simulação (I3): a resposta sai com o corpo truncado, assinada corretamente sobre os bytes truncados. */
+    public static final String ATRIBUTO_TRUNCAR_CORPO = HmacHeaders.class.getName() + ".truncar";
 
     private HmacHeaders() {
     }

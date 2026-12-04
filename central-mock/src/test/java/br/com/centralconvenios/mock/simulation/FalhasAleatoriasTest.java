@@ -119,18 +119,46 @@ class FalhasAleatoriasTest {
         assertThat(api.statusDaParcela(beneficiario, parcelas.getFirst())).isEqualTo("EM_PORTABILIDADE");
     }
 
+    /**
+     * I3 (variante corpo truncado, revisada no Checkpoint 2): o POST processa normalmente e só o corpo da resposta
+     * sai truncado (status real e assinatura válida sobre os bytes truncados); o retry recebe o protocolo real.
+     */
     @Test
-    void respostaInvalidaComCorpoTruncadoSemProcessar() throws Exception {
+    void respostaComCorpoTruncadoNoEnvioProcessaEORetryRecebeOProtocoloVerdadeiro() throws Exception {
         String chave = UUID.randomUUID().toString();
+        String corpo = corpoValido(beneficiario, parcelas);
         random.proximoBoolean(true);
         random.proximosDoubles(0.21);
+        MockHttpServletRequestBuilder req = AssinaturaTeste.post("/operacoes-portabilidade", chave, corpo);
 
-        MockHttpServletResponse resposta = api.enviar(chave, corpoValido(beneficiario, parcelas));
+        MockHttpServletResponse primeira = mvc.perform(req).andReturn().getResponse();
+
+        assertThat(primeira.getStatus()).isEqualTo(202);
+        assertThat(primeira.getContentAsString()).startsWith("{").doesNotEndWith("}");
+        assertThatThrownBy(() -> JsonPath.parse(primeira.getContentAsString()).read("$.protocolo"))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(respostaAssinadaCorretamente(primeira, req.buildRequest(null).getHeader("X-Signature"))).isTrue();
+        assertThat(operacoes.buscarPorChave(chave)).isPresent();
+        String protocoloReal = operacoes.buscarPorChave(chave).orElseThrow().protocolo();
+        assertThat(api.statusDaParcela(beneficiario, parcelas.getFirst())).isEqualTo("EM_PORTABILIDADE");
+
+        MockHttpServletResponse retry = api.enviar(chave, corpo);
+
+        assertThat(retry.getStatus()).isEqualTo(202);
+        assertThat(retry.getHeader("Idempotent-Replayed")).isEqualTo("true");
+        assertThat(protocolo(retry)).isEqualTo(protocoloReal);
+    }
+
+    @Test
+    void respostaComCorpoTruncadoNaAgendaDevolveJsonQuebrado() throws Exception {
+        random.proximoBoolean(true);
+        random.proximosDoubles(0.16);
+
+        MockHttpServletResponse resposta = agendaComSorteio(0.16);
 
         assertThat(resposta.getStatus()).isEqualTo(200);
-        assertThatThrownBy(() -> JsonPath.parse(resposta.getContentAsString()).read("$.protocolo"))
+        assertThatThrownBy(() -> JsonPath.parse(resposta.getContentAsString()).read("$[0].parcelaId"))
                 .isInstanceOf(RuntimeException.class);
-        assertThat(operacoes.buscarPorChave(chave)).isEmpty();
     }
 
     /** I3 (revisada no Checkpoint 1): assinatura errada no POST processa normalmente; só a resposta é corrompida. */

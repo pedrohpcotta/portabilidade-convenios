@@ -191,5 +191,15 @@ não houve revisão independente.
 - Uma violação de `uk_parcela_ativa` sai do adapter como `DataIntegrityViolationException`; a tradução para 409
   `PARCELA_EM_OUTRA_OPERACAO` fica na Fase 4.
 
-**Feedback do humano no checkpoint:** _(pendente)_
-**Pendências para a próxima fase:** Fase 3 (conforme `specs/tasks.md`).
+**Feedback do humano no checkpoint:** Aprovado.
+- **I3, variante do corpo truncado:** mesmo comportamento da assinatura errada. O mock processa normalmente e só a
+  resposta vem danificada; o retry recebe o protocolo verdadeiro com `Idempotent-Replayed: true`. O teste antigo
+  (`respostaInvalidaComCorpoTruncadoSemProcessar`), que especificava o comportamento revogado, foi **substituído** pelo
+  novo por decisão do humano (mudança de spec, não enfraquecimento). O novo foi escrito antes e visto falhando (veio 200 sem
+  processar). Spec 04 e decisions-log atualizados. central-mock: 117/117.
+- **CI do commit do session-log (`042a7a4`):** conferido a pedido do humano. O push chegou ao remoto, mas **não disparou
+  nenhum run** (0 check-runs no commit), na mesma janela em que a API do GitHub devolvia 502. O workflow não tem
+  `workflow_dispatch` para reexecutar. O conteúdo (só docs) fica coberto pelo run do commit seguinte (ajuste da I3).
+- **Revisão independente:** adiada pelo humano para o **fim da Fase 5**, cobrindo o backend inteiro.
+
+**Pendências para a próxima fase:** Fase 3 (cliente da Central), começando em plan mode.
