@@ -34,7 +34,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 
 ## Fase 2 — Backend: domínio e persistência (`03-domain-model.md`)
 - [x] T2.1 Testes U-01, U-02, U-03 (vermelhos) → `StatusOperacao`, `Operacao`, `EventoOperacao`, `TipoEvento`, `OrigemEvento`, `TransicaoInvalidaException`.
-- [ ] T2.2 `ContaRecebimento` (validação + máscara), `Elegibilidade` (U-08), `BackoffPolicy` (U-04), `RequestHash` (U-05).
+- [x] T2.2 `ContaRecebimento` (validação + máscara), `Elegibilidade` (U-08), `BackoffPolicy` (U-04), `RequestHash` (U-05).
 - [ ] T2.3 Flyway V1–V4 exatamente como na spec (inclui o trigger e o índice único parcial).
 - [ ] T2.4 Entidades JPA + Spring Data + adapters dos ports + mappers domínio↔JPA. `OperacaoEventoEntity` `@Immutable`, sem setters.
 - [ ] T2.5 Query `findVencidasForUpdateSkipLocked(status, agora, limite)` (native) + `findByIdForUpdate`.
