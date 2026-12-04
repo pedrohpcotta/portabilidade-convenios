@@ -36,7 +36,10 @@ function postsOperacao(...respostas: (() => Response | Promise<Response>)[]) {
   const pedidos: Pedido[] = []
   server.use(
     http.post(url('/operacoes'), async ({ request }) => {
-      pedidos.push({ chave: request.headers.get('Idempotency-Key'), corpo: await request.json() })
+      pedidos.push({
+        chave: request.headers.get('Idempotency-Key'),
+        corpo: await request.json(),
+      })
       return respostas[Math.min(pedidos.length, respostas.length) - 1]()
     }),
     http.get(url('/operacoes/:id'), () => HttpResponse.json(operacaoCriada)),
@@ -231,7 +234,12 @@ describe('Nova operação — idempotência (D57, D58)', () => {
   })
 
   it('replay (200 + Idempotent-Replayed) mostra "Solicitação já registrada" e abre a operação', async () => {
-    postsOperacao(() => HttpResponse.json(operacaoReplay, { status: 200, headers: { 'Idempotent-Replayed': 'true' } }))
+    postsOperacao(() =>
+      HttpResponse.json(operacaoReplay, {
+        status: 200,
+        headers: { 'Idempotent-Replayed': 'true' },
+      }),
+    )
     const { router, user } = renderizarRota(comSelecao(SELECAO))
     await preencherConta(user)
 
