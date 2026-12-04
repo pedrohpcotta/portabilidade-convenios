@@ -105,6 +105,22 @@ exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Tes
 | D55 | Erro de rede no cliente | `REDE_INDISPONIVEL` (status 0) existe só no frontend: `ApiErrorCode = ErrorCode \| 'REDE_INDISPONIVEL'` |
 | D56 | Fixtures do MSW | Capturadas do backend real por `frontend/scripts/capturar-fixtures.sh` e versionadas em `src/test/fixtures/`; os handlers só leem essas fixtures |
 
+### 2026-12-04 — `overrides` do openapi-typescript para o TypeScript 6
+- **Origem:** levantado pela IA na Fase 6 (D52); o humano pediu o registro no Checkpoint 6.
+- **Contexto:** o projeto fixa o TypeScript em ~6.0 (decisão da T0.4). O `openapi-typescript` 7.13 (última versão) declara
+  peer `typescript ^5.x`, e o `npm install` recusa com ERESOLVE.
+- **Decisão:** `"overrides": { "openapi-typescript": { "typescript": "$typescript" } }` no `frontend/package.json`, que
+  faz o pacote usar o TypeScript do projeto. Escolhido no lugar de `--legacy-peer-deps`, que relaxaria a checagem de
+  peers de todas as dependências, e de rebaixar o TypeScript, que quebraria a decisão da T0.4.
+- **Risco:** o pacote usa a API de AST do compilador para imprimir o `.d.ts`; uma mudança dessa API no TS 6 poderia
+  gerar tipos errados ou quebrar a geração. Mitigação: a geração roda no CI (`gen:api:check`, com diff vazio exigido) e
+  o `tsc -b` compila o `schema.d.ts` gerado. Hoje a saída foi conferida (campos obrigatórios, `| null`, enums). É só
+  ferramenta de desenvolvimento: nada dela vai para o bundle.
+- **Como reverter:** quando sair uma versão do `openapi-typescript` com peer que aceite o TS 6, remover o bloco
+  `overrides`, `npm install -D openapi-typescript@<versão>` e rodar `npm run gen:api:check` (diff vazio). Se o TS 6
+  quebrar a geração antes disso, a alternativa é fixar uma cópia do TypeScript 5 só para o script
+  (`npx -p typescript@5 -p openapi-typescript …`), registrando aqui.
+
 ### 2026-12-04 — Revisão da Fase 5 (backend assíncrono)
 - **Origem:** o listener after-commit + @Async chamando o mesmo método do worker com SKIP LOCKED, a transação por
   operação com isolamento de falhas, a conclusão na mesma transação da carteira, a lista de testes (I-05, I-06, I-11..I-13,

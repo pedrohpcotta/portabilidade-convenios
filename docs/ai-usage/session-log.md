@@ -529,6 +529,8 @@ alguma resposta não é 200/202.
   depois.
 - `DATA_PASSADA` sem fixture real (o mock não gera); está coberto pelo teste de mensagens.
 
-**Feedback do humano no checkpoint:**
+**Feedback do humano no checkpoint:** "Aprovado após validação manual no navegador (roteiro de 5 passos). Destaque: race
+da I-03 detectada pelo CI, reproduzida com teste antes da correção e não mascarada com re-run." Observações do humano:
+não preenchidas (a mensagem do checkpoint trazia o campo em branco).
 **Pendências para a próxima fase:** achados da revisão independente do backend (quando o relatório chegar); Fase 7
 (nova operação, acompanhamento e auditoria).
