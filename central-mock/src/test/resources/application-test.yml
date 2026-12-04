@@ -3,3 +3,8 @@ central:
   hmac:
     key-id: plataforma-portabilidade
     secret: test-secret
+
+# Falhas aleatórias desligadas e rejeição zerada: só os testes que estudam esses efeitos os ligam.
+simulacao:
+  habilitada: false
+  taxa-rejeicao: 0.0

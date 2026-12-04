@@ -21,3 +21,15 @@ central:
     key-id: ${CENTRAL_KEY_ID}
     secret: ${CENTRAL_HMAC_SECRET}
     clock-skew-tolerance: 300s
+
+# SimulacaoProperties — padrões da 04 §Falhas aleatórias. Alteráveis em runtime via PUT /admin/simulacao.
+simulacao:
+  habilitada: true
+  taxa-indisponibilidade: 0.10
+  taxa-timeout: 0.05
+  taxa-timeout-apos-processar: 0.05
+  taxa-resposta-invalida: 0.03
+  taxa-rejeicao: 0.20
+  latencia-min-ms: 3000
+  latencia-max-ms: 10000
+  duracao-timeout: 5s

@@ -1,0 +1,38 @@
+package br.com.centralconvenios.mock.simulation;
+
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+/**
+ * Configuração da simulação (04 §Falhas aleatórias). {@code habilitada=false} desliga as quatro falhas aleatórias;
+ * {@code taxaRejeicao} é a decisão de negócio da Central e vale sempre.
+ */
+@Validated
+@ConfigurationProperties("simulacao")
+public record SimulacaoProperties(
+        boolean habilitada,
+        @DecimalMin("0.0") @DecimalMax("1.0") double taxaIndisponibilidade,
+        @DecimalMin("0.0") @DecimalMax("1.0") double taxaTimeout,
+        @DecimalMin("0.0") @DecimalMax("1.0") double taxaTimeoutAposProcessar,
+        @DecimalMin("0.0") @DecimalMax("1.0") double taxaRespostaInvalida,
+        @DecimalMin("0.0") @DecimalMax("1.0") double taxaRejeicao,
+        @PositiveOrZero long latenciaMinMs,
+        @PositiveOrZero long latenciaMaxMs,
+        @NotNull Duration duracaoTimeout) {
+
+    @AssertTrue(message = "latenciaMinMs deve ser menor ou igual a latenciaMaxMs")
+    public boolean isLatenciaCoerente() {
+        return latenciaMinMs <= latenciaMaxMs;
+    }
+
+    @AssertTrue(message = "a soma das taxas de falha não pode passar de 1.0")
+    public boolean isSomaDasFalhasValida() {
+        return taxaIndisponibilidade + taxaTimeout + taxaTimeoutAposProcessar + taxaRespostaInvalida <= 1.0;
+    }
+}
