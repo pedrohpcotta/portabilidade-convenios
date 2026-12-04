@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
-import { useParams } from 'react-router'
+import { type ReactNode, useEffect } from 'react'
+import { useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '@/api/client'
 import { detalharOperacao, reconsultarOperacao, reenviarOperacao } from '@/api/endpoints'
@@ -32,6 +32,15 @@ export function OperacaoDetalhePage() {
     queryFn: () => detalharOperacao(id),
     refetchInterval: (q) => (ehErroDoCliente(q.state.error) || q.state.data?.terminal ? false : INTERVALO_POLLING_MS),
   })
+
+  // D69: o "Beneficiário atual" do header vem da URL; sem ele, grava o da própria operação (sem sobrescrever outro).
+  const [busca, setBusca] = useSearchParams()
+  const beneficiarioDaOperacao = consulta.data?.beneficiarioId
+  useEffect(() => {
+    if (beneficiarioDaOperacao && !busca.get('beneficiarioId')) {
+      setBusca({ beneficiarioId: beneficiarioDaOperacao }, { replace: true })
+    }
+  }, [beneficiarioDaOperacao, busca, setBusca])
 
   // D62: o 202 atualiza na hora; o refetch traz a trilha com o evento novo; `terminal` false religa o polling.
   const acao = useMutation({

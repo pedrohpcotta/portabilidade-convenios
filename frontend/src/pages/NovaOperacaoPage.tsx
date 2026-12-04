@@ -8,10 +8,11 @@ import { MAX_RETRIES } from '@/api/queryClient'
 import type { OperacaoRequest, ParcelaAgenda } from '@/api/types'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useConfiguracao } from '@/features/configuracao/useConfiguracao'
 import { ContaRecebimentoForm } from '@/features/operacao/ContaRecebimentoForm'
 import type { ContaRecebimento } from '@/features/operacao/contaRecebimento'
 import { impressaoDaOperacao, useChaveIdempotencia } from '@/features/operacao/useChaveIdempotencia'
-import { CREDOR_CESSIONARIO } from '@/lib/config'
 import { formatarData, formatarMoeda, somarValores } from '@/lib/format'
 
 /** O que a agenda passa para a tela de nova operação, pelo state da rota (spec 07, tela 3). */
@@ -28,6 +29,7 @@ export function NovaOperacaoPage() {
   const { beneficiarioId = '' } = useParams()
   const estado = useLocation().state as EstadoNovaOperacao | null
   const navigate = useNavigate()
+  const configuracao = useConfiguracao()
   const chaveDe = useChaveIdempotencia()
   const agenda = `/beneficiarios/${encodeURIComponent(beneficiarioId)}/agenda`
 
@@ -80,9 +82,15 @@ export function NovaOperacaoPage() {
         <p className="font-medium">
           {parcelas.length} parcela(s) · Total {formatarMoeda(total)}
         </p>
-        <p className="text-sm text-muted-foreground">
-          Credor cessionário: <span className="font-medium text-foreground">{CREDOR_CESSIONARIO}</span>
-        </p>
+        {/* D68: só informativo; se a configuração falhar, o envio segue (o backend usa o próprio valor). */}
+        {configuracao.isPending ? (
+          <Skeleton className="h-5 w-64" aria-label="Carregando o credor cessionário" />
+        ) : configuracao.data ? (
+          <p className="text-sm text-muted-foreground">
+            Credor cessionário:{' '}
+            <span className="font-medium text-foreground">{configuracao.data.credorCessionario}</span>
+          </p>
+        ) : null}
       </div>
 
       <ContaRecebimentoForm

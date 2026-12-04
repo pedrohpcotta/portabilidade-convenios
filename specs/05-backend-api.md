@@ -112,6 +112,11 @@ ciclo do worker). Outro status → 409 `ACAO_NAO_PERMITIDA`. Id inexistente → 
 ### `GET /carteira?beneficiarioId={id}`
 → 200 `[{ "parcelaId", "operacaoId", "convenioId", "valor", "dataDesconto", "contaRecebimento": { "banco", "agencia", "contaMascarada" }, "incluidaEm" }]`
 
+## Configuração (D68)
+### `GET /configuracao`
+→ 200 `{ "credorCessionario": "NOVA-CREDORA-SA", "termoVersao": "v1" }`, lidos de `app.credor-cessionario` e
+`app.termo-versao`. Única fonte desses valores para o frontend (tela 3 e opt-in).
+
 ---
 
 ## Erros — `ProblemDetail` (RFC 9457)

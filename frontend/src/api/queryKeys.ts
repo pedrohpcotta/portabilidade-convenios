@@ -2,6 +2,7 @@ import type { FiltroOperacoes } from './endpoints'
 
 /** Query keys centralizadas: toda leitura e invalidação passa por aqui. */
 export const qk = {
+  configuracao: () => ['configuracao'] as const,
   convenios: () => ['convenios'] as const,
   autorizacoes: (beneficiarioId: string) => ['autorizacoes', beneficiarioId] as const,
   agenda: (beneficiarioId: string) => ['agenda', beneficiarioId] as const,

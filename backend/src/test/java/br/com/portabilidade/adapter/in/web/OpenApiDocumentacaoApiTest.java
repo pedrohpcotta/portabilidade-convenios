@@ -73,6 +73,7 @@ class OpenApiDocumentacaoApiTest extends OperacaoApiTestBase {
         JsonNode agenda = respostaOk(get("/api/v1/beneficiarios/" + BENEFICIARIO + "/agenda"));
         JsonNode pagina = respostaOk(get("/api/v1/operacoes?beneficiarioId=" + BENEFICIARIO));
         JsonNode autorizacoes = respostaOk(get("/api/v1/autorizacoes?beneficiarioId=" + BENEFICIARIO));
+        JsonNode configuracao = respostaOk(get("/api/v1/configuracao"));
 
         Set<String> nulosVistos = new HashSet<>();
         List<String> problemas = new ArrayList<>();
@@ -81,6 +82,7 @@ class OpenApiDocumentacaoApiTest extends OperacaoApiTestBase {
         conferir(rejeitada, "OperacaoResponse", nulosVistos, problemas);
         conferir(pagina, "PaginaResponse", nulosVistos, problemas);
         autorizacoes.forEach(a -> conferir(a, "AutorizacaoResponse", nulosVistos, problemas));
+        conferir(configuracao, "ConfiguracaoResponse", nulosVistos, problemas);
 
         assertThat(problemas).isEmpty();
         // nenhum campo declarado anulável sem motivo: cada um apareceu nulo em alguma resposta real acima

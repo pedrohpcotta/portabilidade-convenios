@@ -123,8 +123,24 @@ exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Tes
 | D63 | Estado da auditoria | Filtros e página na URL; status em `fieldset` de checkboxes; polling 5 s com `keepPreviousData` |
 | D64 | Fixtures das telas novas | Capturadas do backend real pelo `capturar-fixtures.sh`; a `EXPIRADA` com o backend em `APP_CONSULTA_PRAZO_MAXIMO=15s` e o prefixo `LENTO` |
 | D65 | Code splitting | `React.lazy` por página com `Suspense` no `Layout`; critério: build sem o aviso de chunk > 500 kB |
-| D66 | Credor cessionário na tela 3 (nenhum endpoint o expõe antes da criação) | `VITE_CREDOR_CESSIONARIO`, com o default do backend (`NOVA-CREDORA-SA`), no mesmo padrão do `VITE_API_URL`; é só informação, e o detalhe mostra o valor real do `OperacaoResponse`. Levantada na implementação da T7.1 |
-| D67 | Aviso "Instabilidade na Central" (spec 07: "pendente com `tentativas > 0`") | `tentativasConsulta` também conta as consultas normais que voltam "ainda pendente" (a fixture real do `LENTO` concluída tem 6 consultas e nenhuma falha), então a regra literal acusaria instabilidade numa operação saudável. O aviso aparece quando a operação não é terminal e o último evento da trilha é `ENVIO_TENTATIVA_FALHOU` ou `CONSULTA_FALHOU`. Levantada na implementação da T7.2 |
+| D66 | Credor cessionário na tela 3 (nenhum endpoint o expõe antes da criação) | `VITE_CREDOR_CESSIONARIO`, com o default do backend (`NOVA-CREDORA-SA`), no mesmo padrão do `VITE_API_URL`; é só informação, e o detalhe mostra o valor real do `OperacaoResponse`. Levantada na implementação da T7.1. **Substituída pela D68** (Checkpoint 7) |
+| D67 | Aviso "Instabilidade na Central" (spec 07: "pendente com `tentativas > 0`") | `tentativasConsulta` também conta as consultas normais que voltam "ainda pendente" (a fixture real do `LENTO` concluída tem 6 consultas e nenhuma falha), então a regra literal acusaria instabilidade numa operação saudável. O aviso aparece quando a operação não é terminal e o último evento da trilha é `ENVIO_TENTATIVA_FALHOU` ou `CONSULTA_FALHOU`. Levantada na implementação da T7.2. **Aprovada no Checkpoint 7**; spec 07 atualizada na T8.0 |
+
+### 2026-12-04 — Revisão da Fase 8 (empacotamento e documentação)
+- **Origem:** no Checkpoint 7 o humano aprovou a D67 (spec 07 atualizada) e substituiu a D66: o credor cessionário passa
+  a vir de um endpoint do backend, para não haver duas fontes de configuração. Pediu também o "Beneficiário atual" no
+  detalhe, Dockerfiles não-root, compose com healthchecks e portas via `.env`, smoke test, README e a simulação do
+  avaliador. As lacunas abaixo foram levantadas pela IA no plano da Fase 8 e aprovadas junto com ele.
+- **Mudança de contrato (spec 05):** novo `GET /api/v1/configuracao` → `{ credorCessionario, termoVersao }`.
+
+| # | Lacuna | Decisão |
+|---|---|---|
+| D68 | Como o front obtém credor cessionário e versão do termo (substitui a D66) | `GET /api/v1/configuracao`, lido de `app.credor-cessionario` e `app.termo-versao`, por um port de entrada `ConsultarConfiguracao` (o controller só depende de `application.port`, ArchUnit). O front lê com `staleTime: Infinity`: credor na tela 3 (só informativo; se falhar, o envio segue) e versão do termo no diálogo de opt-in. Saem `lib/config.ts` e `VITE_CREDOR_CESSIONARIO` |
+| D69 | "Beneficiário atual" em `/operacoes/:id` | Quando a operação carrega e a URL não tem `?beneficiarioId`, a página grava o da operação com `replace`; um beneficiário já presente na URL não é sobrescrito |
+| D70 | Perfil Spring nos contêineres | `SPRING_PROFILES_ACTIVE=docker` (sem arquivo próprio): nenhum default do perfil `local` vale; tudo vem do compose. `CENTRAL_KEY_ID` e `CENTRAL_HMAC_SECRET` saem do `.env` (default de dev no compose) e a mesma variável alimenta backend e mock |
+| D71 | URL da API e CORS com portas parametrizadas | `VITE_API_URL=http://localhost:${BACKEND_PORT}/api/v1` como build arg (o navegador fala direto com o backend); `CORS_ALLOWED_ORIGINS` inclui `http://localhost:${FRONTEND_PORT}` |
+| D72 | Determinismo do smoke | Reset do mock no início, depois `habilitada:false` (desliga só as falhas aleatórias; os prefixos continuam valendo); reset de novo na saída; beneficiários únicos por execução |
+| D73 | Clone limpo sem colidir com o ambiente de dev | O compose fixa `name: portabilidade`; a simulação do avaliador roda com `COMPOSE_PROJECT_NAME=portabilidade-avaliacao` para não reutilizar o volume de dev (único desvio do README, registrado no session-log) |
 
 ### 2026-12-04 — `overrides` do openapi-typescript para o TypeScript 6
 - **Origem:** levantado pela IA na Fase 6 (D52); o humano pediu o registro no Checkpoint 6.

@@ -7,14 +7,15 @@ Idioma da UI: pt-BR. Moeda `Intl.NumberFormat('pt-BR', { style: 'currency', curr
 ## Layout
 Header com o nome da plataforma e navegação: **Beneficiário** · **Painel de auditoria** · **Carteira**.
 Um campo "Beneficiário atual" persistido na URL (`?beneficiarioId=`), para cada tela ter link compartilhável.
+No detalhe da operação, sem `?beneficiarioId`, o campo assume o beneficiário da própria operação (D69).
 
 ## Telas
 
 ### 1. Beneficiário / Opt-in — `/` (RF-01)
 - Input `beneficiarioId` com botão "Buscar".
 - Card "Autorizações": lista de autorizações (convênio, aceito em, versão do termo).
-- Botão **"Registrar autorização"** abre um Dialog com select de convênio (`GET /convenios`), o texto curto do termo e
-  um checkbox obrigatório "Autorizo a consulta da minha agenda de descontos…". Submit → `POST /autorizacoes`.
+- Botão **"Registrar autorização"** abre um Dialog com select de convênio (`GET /convenios`), o texto curto do termo (com a versão de
+  `GET /configuracao`) e um checkbox obrigatório "Autorizo a consulta da minha agenda de descontos…". Submit → `POST /autorizacoes`.
 - Com ≥ 1 autorização: botão **"Ver agenda"** → `/beneficiarios/:id/agenda`.
 - Dica visível em texto pequeno: "Para simular cenários use prefixos REJ, INDISP, TIMEOUT, LENTO, RECUSA, INVALIDA".
 
@@ -29,7 +30,7 @@ Um campo "Beneficiário atual" persistido na URL (`?beneficiarioId=`), para cada
 Recebe as parcelas selecionadas via state da rota (sem state → redireciona para a agenda).
 - Resumo das parcelas e do total.
 - `ContaRecebimentoForm` (react-hook-form + zod): banco (3 dígitos), agência (4), conta (`^\d{1,12}-\d$`).
-- Credor cessionário exibido como informação, não editável.
+- Credor cessionário exibido como informação, não editável, lido de `GET /configuracao` (D68).
 - Botão **"Confirmar portabilidade"**:
   - `idempotencyKey = useRef(crypto.randomUUID())`, regenerada só se a seleção ou a conta mudarem.
   - Botão desabilitado + spinner enquanto `isPending` (primeira defesa contra o duplo clique; a defesa real é a chave).
@@ -49,7 +50,9 @@ Recebe as parcelas selecionadas via state da rota (sem state → redireciona par
     "As parcelas foram liberadas e podem ser incluídas em nova operação."
   - FALHA_ENVIO → Alert com o último erro e o botão **"Reenviar"** (`acoesDisponiveis`).
   - EXPIRADA → Alert e o botão **"Consultar novamente"**.
-  - Pendente com `tentativas > 0` → aviso discreto "Instabilidade na Central — tentando novamente automaticamente".
+  - Não terminal e com o **último evento da trilha** sendo `ENVIO_TENTATIVA_FALHOU` ou `CONSULTA_FALHOU` → aviso
+    discreto "Instabilidade na Central — tentando novamente automaticamente" (D67: `tentativasConsulta` também conta as
+    consultas normais que voltam pendente, então "tentativas > 0" acusaria instabilidade numa operação saudável).
 - **EventTimeline**: lista vertical com ícone por origem (usuário/sistema/central), tipo traduzido, transição
   `A → B`, horário (HH:mm:ss) e o `detalhe` expansível (JSON formatado, para mostrar "o retorno da Central").
 

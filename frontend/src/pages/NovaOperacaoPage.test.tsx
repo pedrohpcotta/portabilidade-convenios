@@ -71,7 +71,20 @@ describe('Nova operação — resumo', () => {
     expect(await screen.findByRole('heading', { name: 'Nova operação' })).toBeTruthy()
     const total = normal(formatarMoeda(somarValores(SELECAO.map((p) => p.valor))))
     expect(normal(screen.getByText(/parcela\(s\) · Total/).textContent)).toContain(`2 parcela(s) · Total ${total}`)
-    expect(screen.getByText(/Credor cessionário/).textContent).toContain('NOVA-CREDORA-SA')
+    // D68: o credor chega por GET /configuracao (assíncrono)
+    expect((await screen.findByText(/Credor cessionário/)).textContent).toContain('NOVA-CREDORA-SA')
+  })
+
+  it('o credor cessionário vem de GET /configuracao (D68), não de configuração do front', async () => {
+    server.use(
+      http.get(url('/configuracao'), () =>
+        HttpResponse.json({ credorCessionario: 'OUTRA-CREDORA', termoVersao: 'v1' }),
+      ),
+    )
+    renderizarRota(comSelecao(SELECAO))
+
+    expect(await screen.findByText('OUTRA-CREDORA')).toBeTruthy()
+    expect(screen.getByText(/Credor cessionário/).textContent).not.toContain('NOVA-CREDORA-SA')
   })
 })
 

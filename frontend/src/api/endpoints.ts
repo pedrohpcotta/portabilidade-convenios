@@ -3,6 +3,7 @@ import type {
   AgendaConsultada,
   AutorizacaoRequest,
   AutorizacaoResponse,
+  Configuracao,
   Convenio,
   ItemCarteira,
   OperacaoRequest,
@@ -12,6 +13,9 @@ import type {
 } from './types'
 
 const id = encodeURIComponent
+
+/** Credor cessionário e versão do termo (D68): uma só fonte de configuração, o backend. */
+export const obterConfiguracao = () => apiFetch<Configuracao>('/configuracao')
 
 export const listarConvenios = () => apiFetch<Convenio[]>('/convenios')
 

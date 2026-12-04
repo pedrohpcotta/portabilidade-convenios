@@ -30,7 +30,7 @@ export interface paths {
             cookie?: never;
         };
         /** Agenda de descontos com elegibilidade (agenda da Central + reservas locais) */
-        get: operations["consultar"];
+        get: operations["consultar_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -48,6 +48,23 @@ export interface paths {
         };
         /** Parcelas portadas do beneficiário, com a conta de recebimento mascarada */
         get: operations["listar_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Credor cessionário e versão do termo de consentimento em uso */
+        get: operations["consultar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -196,6 +213,10 @@ export interface components {
             operacaoId: string;
             parcelaId: string;
             valor: number;
+        };
+        ConfiguracaoResponse: {
+            credorCessionario: string;
+            termoVersao: string;
         };
         ContaRecebimentoRequest: {
             agencia: string;
@@ -410,7 +431,7 @@ export interface operations {
             };
         };
     };
-    consultar: {
+    consultar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -459,6 +480,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CarteiraItemResponse"][];
+                };
+            };
+            /** @description Erro (ProblemDetail) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    consultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConfiguracaoResponse"];
                 };
             };
             /** @description Erro (ProblemDetail) */

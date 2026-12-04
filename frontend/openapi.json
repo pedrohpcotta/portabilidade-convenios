@@ -122,6 +122,21 @@
         ],
         "type": "object"
       },
+      "ConfiguracaoResponse": {
+        "properties": {
+          "credorCessionario": {
+            "type": "string"
+          },
+          "termoVersao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "credorCessionario",
+          "termoVersao"
+        ],
+        "type": "object"
+      },
       "ContaRecebimentoRequest": {
         "properties": {
           "agencia": {
@@ -769,7 +784,7 @@
     },
     "/api/v1/beneficiarios/{beneficiarioId}/agenda": {
       "get": {
-        "operationId": "consultar",
+        "operationId": "consultar_1",
         "parameters": [
           {
             "in": "path",
@@ -849,6 +864,37 @@
         "summary": "Parcelas portadas do beneficiário, com a conta de recebimento mascarada",
         "tags": [
           "Carteira"
+        ]
+      }
+    },
+    "/api/v1/configuracao": {
+      "get": {
+        "operationId": "consultar",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Erro (ProblemDetail)"
+          }
+        },
+        "summary": "Credor cessionário e versão do termo de consentimento em uso",
+        "tags": [
+          "Configuração"
         ]
       }
     },

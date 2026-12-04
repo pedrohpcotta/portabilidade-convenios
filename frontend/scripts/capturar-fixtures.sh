@@ -113,6 +113,9 @@ ate_status 202 -X POST "$API/operacoes" -H "$JSON" -H "Idempotency-Key: $CHAVE" 
   >/dev/null
 ate_status 200 "$API/beneficiarios/$BEN/agenda" | grava agenda.json
 
+# Configuração exibida pelo front (D68).
+ate_status 200 "$API/configuracao" | grava configuracao.json
+
 # ProblemDetails reais.
 SEM_OPTIN=$(ben_aleatorio)
 ate_status 403 "$API/beneficiarios/$SEM_OPTIN/agenda" | grava problem-403-autorizacao-ausente.json

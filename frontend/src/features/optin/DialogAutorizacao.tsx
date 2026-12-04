@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { useConfiguracao } from '@/features/configuracao/useConfiguracao'
 
 const esquema = z.object({
   convenioId: z.string().min(1, 'Selecione o convênio.'),
@@ -32,6 +33,7 @@ const VAZIO: Formulario = { convenioId: '', aceiteTermo: false }
 export function DialogAutorizacao({ beneficiarioId }: { beneficiarioId: string }) {
   const [aberto, setAberto] = useState(false)
   const queryClient = useQueryClient()
+  const configuracao = useConfiguracao()
   const convenios = useQuery({ queryKey: qk.convenios(), queryFn: listarConvenios, staleTime: 10 * 60_000 })
   const form = useForm<Formulario>({ resolver: zodResolver(esquema), defaultValues: VAZIO })
   const { errors } = form.formState
@@ -112,6 +114,11 @@ export function DialogAutorizacao({ beneficiarioId }: { beneficiarioId: string }
           <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
             Ao aceitar, você autoriza a plataforma a consultar, junto à Central de Convênios, a sua agenda de
             descontos consignados neste convênio, exclusivamente para a portabilidade das parcelas.
+            {configuracao.data && (
+              <span className="mt-1 block text-xs">
+                Termo de consentimento, versão {configuracao.data.termoVersao}.
+              </span>
+            )}
           </p>
 
           <div className="space-y-1.5">

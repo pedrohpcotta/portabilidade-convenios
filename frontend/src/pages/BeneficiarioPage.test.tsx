@@ -79,6 +79,19 @@ describe('Tela Beneficiário / Opt-in', () => {
 })
 
 describe('Dialog de consentimento', () => {
+  it('mostra a versão do termo vinda de GET /configuracao (D68)', async () => {
+    optinComEstado()
+    server.use(
+      http.get(url('/configuracao'), () =>
+        HttpResponse.json({ credorCessionario: 'NOVA-CREDORA-SA', termoVersao: 'v9' }),
+      ),
+    )
+    const { user } = renderizarRota(`/?beneficiarioId=${BEN}`)
+    const dialog = await abrirDialog(user)
+
+    expect(await within(dialog).findByText(/versão v9/)).toBeTruthy()
+  })
+
   it('submit sem aceite mostra o erro e não chama a API', async () => {
     const estado = optinComEstado()
     const { user } = renderizarRota(`/?beneficiarioId=${BEN}`)

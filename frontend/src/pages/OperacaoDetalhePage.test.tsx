@@ -79,6 +79,29 @@ describe('Detalhe — dados', () => {
     expect(screen.getByText(/Consultas à Central/).textContent).toContain(String(concluida.tentativasConsulta))
   })
 
+  it('preenche o "Beneficiário atual" do header com o beneficiário da operação (D69)', async () => {
+    backend({ get: [concluida] })
+    const { router } = abrir(concluida)
+
+    await waitFor(() =>
+      expect((screen.getByLabelText('Beneficiário atual') as HTMLInputElement).value).toBe(concluida.beneficiarioId),
+    )
+    expect(router.state.location.pathname).toBe(`/operacoes/${concluida.id}`)
+    expect(new URLSearchParams(router.state.location.search).get('beneficiarioId')).toBe(concluida.beneficiarioId)
+    expect(screen.getByRole('link', { name: 'Carteira' }).getAttribute('href')).toBe(
+      `/carteira?beneficiarioId=${concluida.beneficiarioId}`,
+    )
+  })
+
+  it('não sobrescreve um beneficiário que já está na URL', async () => {
+    backend({ get: [concluida] })
+    renderizarRota(`/operacoes/${concluida.id}?beneficiarioId=OUTRO`)
+
+    expect(await screen.findByText(concluida.protocolo)).toBeTruthy()
+    await vi.advanceTimersByTimeAsync(100)
+    expect((screen.getByLabelText('Beneficiário atual') as HTMLInputElement).value).toBe('OUTRO')
+  })
+
   it('404 mostra o ErrorAlert e não repete a requisição', async () => {
     let gets = 0
     server.use(
