@@ -9,7 +9,7 @@ import convenios from './fixtures/convenios.json'
 export const url = (caminho: string) => `${API_URL}${caminho}`
 
 /** ProblemDetail com o Content-Type real do backend. */
-export const problema = (corpo: { status: number }) =>
+export const problema = <T extends { status: number }>(corpo: T) =>
   HttpResponse.json(corpo, { status: corpo.status, headers: { 'Content-Type': 'application/problem+json' } })
 
 export const handlersPadrao = [

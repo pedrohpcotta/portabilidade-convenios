@@ -1,8 +1,17 @@
+import { useState } from 'react'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { criarQueryClient } from '@/api/queryClient'
+import { Providers } from '@/app/Providers'
+import { rotas } from '@/app/rotas'
+
+const router = createBrowserRouter(rotas)
+
 function App() {
+  const [queryClient] = useState(() => criarQueryClient())
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-semibold">Plataforma de Portabilidade de Convênios</h1>
-    </main>
+    <Providers queryClient={queryClient}>
+      <RouterProvider router={router} />
+    </Providers>
   )
 }
 
