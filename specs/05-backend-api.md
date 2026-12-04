@@ -100,10 +100,13 @@ ou `status` desconhecido → 400 `VALIDACAO` com o parâmetro em `errors[].field
 → 200 lista de eventos (mesmo formato acima).
 
 ### `POST /operacoes/{id}/reenvio`
-Só em `FALHA_ENVIO` → 202 `OperacaoResponse`. Outro status → 409 `ACAO_NAO_PERMITIDA`.
+Só em `FALHA_ENVIO` → 202 `OperacaoResponse` (status `SOLICITADA`, tentativas zeradas; o envio imediato usa a mesma
+`Idempotency-Key` na Central). Outro status → 409 `ACAO_NAO_PERMITIDA`. Id inexistente → 404
+`OPERACAO_NAO_ENCONTRADA` (D50).
 
 ### `POST /operacoes/{id}/reconsulta`
-Só em `EXPIRADA` → 202. Outro status → 409 `ACAO_NAO_PERMITIDA`.
+Só em `EXPIRADA` → 202 `OperacaoResponse` (status `PENDENTE`, tentativas zeradas e prazo novo; consulta no próximo
+ciclo do worker). Outro status → 409 `ACAO_NAO_PERMITIDA`. Id inexistente → 404 `OPERACAO_NAO_ENCONTRADA` (D50).
 
 ## Carteira (RF-07)
 ### `GET /carteira?beneficiarioId={id}`

@@ -70,7 +70,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 ## Fase 5 — Backend: assíncrono (`06-integration-resilience.md` §2–3)
 - [x] T5.1 `EnviarOperacaoUseCase` + `EnvioOperacaoWorker` + disparo after-commit. Testes I-05, I-11, I-12, I-13.
 - [x] T5.2 `ConsultarStatusOperacaoUseCase` + `ConcluirOperacaoUseCase` + `ConsultaStatusWorker`. Testes I-16, I-17, I-18.
-- [ ] T5.3 Expiração + `ReconsultarOperacaoUseCase` + `ReenviarOperacaoUseCase` + endpoints. Testes I-06, I-19, I-20.
+- [x] T5.3 Expiração + `ReconsultarOperacaoUseCase` + `ReenviarOperacaoUseCase` + endpoints. Testes I-06, I-19, I-20.
 - [ ] T5.4 Concorrência entre workers. Teste I-21. Invariante I-23 nos cenários finais.
 - [ ] T5.5 Teste manual de integração real: subir o mock + backend, rodar o fluxo com os prefixos REJ/INDISP/TIMEOUT/LENTO e registrar o resultado no session-log.
 

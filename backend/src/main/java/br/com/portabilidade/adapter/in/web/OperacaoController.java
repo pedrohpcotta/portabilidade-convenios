@@ -3,6 +3,8 @@ package br.com.portabilidade.adapter.in.web;
 import br.com.portabilidade.application.port.in.ConsultarOperacoes;
 import br.com.portabilidade.application.port.in.FiltroOperacoes;
 import br.com.portabilidade.application.port.in.IniciarPortabilidade;
+import br.com.portabilidade.application.port.in.ReconsultarOperacao;
+import br.com.portabilidade.application.port.in.ReenviarOperacao;
 import br.com.portabilidade.application.port.in.IniciarPortabilidade.ResultadoSolicitacao;
 import br.com.portabilidade.application.port.in.IniciarPortabilidade.SolicitacaoPortabilidade;
 import br.com.portabilidade.domain.operacao.ContaRecebimento;
@@ -43,12 +45,17 @@ class OperacaoController {
 
     private final IniciarPortabilidade iniciarPortabilidade;
     private final ConsultarOperacoes consultarOperacoes;
+    private final ReenviarOperacao reenviarOperacao;
+    private final ReconsultarOperacao reconsultarOperacao;
     private final Validator validator;
 
     OperacaoController(IniciarPortabilidade iniciarPortabilidade, ConsultarOperacoes consultarOperacoes,
+                       ReenviarOperacao reenviarOperacao, ReconsultarOperacao reconsultarOperacao,
                        Validator validator) {
         this.iniciarPortabilidade = iniciarPortabilidade;
         this.consultarOperacoes = consultarOperacoes;
+        this.reenviarOperacao = reenviarOperacao;
+        this.reconsultarOperacao = reconsultarOperacao;
         this.validator = validator;
     }
 
@@ -118,5 +125,17 @@ class OperacaoController {
     @Operation(summary = "Trilha de eventos da operação, em ordem cronológica")
     List<OperacaoResponse.EventoResponse> eventos(@PathVariable UUID id) {
         return consultarOperacoes.eventos(id).stream().map(OperacaoResponse.EventoResponse::de).toList();
+    }
+
+    @PostMapping("/{id}/reenvio")
+    @Operation(summary = "Reenvia uma operação em FALHA_ENVIO (mesma Idempotency-Key na Central); 409 em outro status")
+    ResponseEntity<OperacaoResponse> reenviar(@PathVariable UUID id) {
+        return ResponseEntity.accepted().body(OperacaoResponse.de(reenviarOperacao.reenviar(id)));
+    }
+
+    @PostMapping("/{id}/reconsulta")
+    @Operation(summary = "Reabre a consulta de status de uma operação EXPIRADA; 409 em outro status")
+    ResponseEntity<OperacaoResponse> reconsultar(@PathVariable UUID id) {
+        return ResponseEntity.accepted().body(OperacaoResponse.de(reconsultarOperacao.reconsultar(id)));
     }
 }

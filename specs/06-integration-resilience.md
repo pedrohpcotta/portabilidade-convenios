@@ -73,6 +73,10 @@ Também é disparado logo após o commit da criação, para o caminho feliz não
    método do worker, filtrando pelo id.
 
 Assim `application` não depende de `org.springframework.context` e a regra do ArchUnit fica como está.
+O reenvio manual (`POST /operacoes/{id}/reenvio`) passa pelo mesmo caminho: grava `REENVIO_SOLICITADO` e notifica
+dentro da transação, e o listener envia depois do commit. A reconsulta não notifica: deixa `proximaTentativaEm = agora`
+e o worker de consulta pega no próximo poll (D49).
+
 O agendamento e o listener só existem com `app.workers.enabled=true` (D45). O listener roda no executor
 `envioImediatoExecutor` (2–4 threads, fila 100): se o executor estiver cheio, a tarefa é descartada e o scheduler envia
 no próximo ciclo. O MDC de quem disparou segue para a thread, então o `correlationId` do POST chega à Central (D46).
