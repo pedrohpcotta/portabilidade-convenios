@@ -341,8 +341,9 @@ compilação), corrigido a partir da T4.2."
 
 ### Fase 5 — Backend: assíncrono · 2026-12-04
 **Tasks concluídas:** push + CI da Fase 4, plano em plan mode (aprovado com D43–D51; o humano esclareceu o critério (b)
-do caos) e T5.1 a T5.5, um commit por task (`d4b4a80` … T5.5).
+do caos) e T5.1 a T5.5, um commit por task (`d4b4a80` … `1028e5b`).
 **Testes:** backend 562 (eram 519), central-mock 125, todos verdes. `./mvnw clean verify` na raiz: BUILD SUCCESS.
+**CI:** verde no push da fase (`1028e5b`), https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47332465392 (Java 1m59s, Frontend 18s)
 
 **Pedidos do humano para a fase e onde estão:**
 - **Listener after-commit + @Async chamando o MESMO método do worker, filtrado por id, com SKIP LOCKED (D43):** o lote é
