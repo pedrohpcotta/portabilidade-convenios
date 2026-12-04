@@ -33,6 +33,7 @@ public class OperacaoStore {
     private final Object lock = new Object();
     private final Map<String, OperacaoMock> porProtocolo = new ConcurrentHashMap<>();
     private final Map<String, RegistroIdempotencia> porChave = new ConcurrentHashMap<>();
+    private final Map<String, Integer> consultasPorProtocolo = new ConcurrentHashMap<>();
     private final AgendaStore agendas;
     private final Clock clock;
 
@@ -107,10 +108,16 @@ public class OperacaoStore {
         porProtocolo.put(finalizada.protocolo(), finalizada);
     }
 
+    /** Conta as consultas de status de um protocolo (cenário INVALIDA, D12). Devolve o total após esta. */
+    public int registrarConsulta(String protocolo) {
+        return consultasPorProtocolo.merge(protocolo, 1, Integer::sum);
+    }
+
     public void limpar() {
         synchronized (lock) {
             porProtocolo.clear();
             porChave.clear();
+            consultasPorProtocolo.clear();
         }
     }
 

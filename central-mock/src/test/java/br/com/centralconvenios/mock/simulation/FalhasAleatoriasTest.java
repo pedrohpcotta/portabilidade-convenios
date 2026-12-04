@@ -1,0 +1,171 @@
+package br.com.centralconvenios.mock.simulation;
+
+import static br.com.centralconvenios.mock.support.AssinaturaTeste.respostaAssinadaCorretamente;
+import static br.com.centralconvenios.mock.support.OperacaoTeste.beneficiarioUnico;
+import static br.com.centralconvenios.mock.support.OperacaoTeste.codigo;
+import static br.com.centralconvenios.mock.support.OperacaoTeste.corpoValido;
+import static br.com.centralconvenios.mock.support.OperacaoTeste.protocolo;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import br.com.centralconvenios.mock.store.OperacaoStore;
+import br.com.centralconvenios.mock.support.AssinaturaTeste;
+import br.com.centralconvenios.mock.support.OperacaoTeste;
+import br.com.centralconvenios.mock.support.PausadorDeTeste;
+import br.com.centralconvenios.mock.support.RandomFixo;
+import br.com.centralconvenios.mock.support.SimulacaoTesteConfig;
+import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Efeito HTTP de cada falha aleatória (04 §Falhas aleatórias, D9). As falhas SÃO o objeto deste teste:
+ * a simulação é habilitada aqui e o sorteio é controlado pelo {@link RandomFixo}.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(SimulacaoTesteConfig.class)
+class FalhasAleatoriasTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private RandomFixo random;
+
+    @Autowired
+    private PausadorDeTeste pausador;
+
+    @Autowired
+    private SimulacaoService simulacao;
+
+    @Autowired
+    private OperacaoStore operacoes;
+
+    private OperacaoTeste api;
+    private String beneficiario;
+    private List<String> parcelas;
+
+    @BeforeEach
+    void preparar() throws Exception {
+        api = new OperacaoTeste(mvc);
+        beneficiario = beneficiarioUnico("BEN");
+        parcelas = api.prepararParcelasAbertas(beneficiario, 2);
+        simulacao.atualizar(new SimulacaoProperties(true, 0.10, 0.05, 0.05, 0.03, 0.0, 3_000, 10_000,
+                Duration.ofSeconds(5)));
+    }
+
+    @AfterEach
+    void restaurar() {
+        simulacao.restaurarPadrao();
+        random.limpar();
+        pausador.limpar();
+    }
+
+    private MockHttpServletResponse agendaComSorteio(double u) throws Exception {
+        random.proximosDoubles(u);
+        return mvc.perform(AssinaturaTeste.get("/beneficiarios/" + beneficiario + "/agenda")).andReturn().getResponse();
+    }
+
+    @Test
+    void indisponibilidadeResponde503AssinadoNaAgenda() throws Exception {
+        MockHttpServletRequestBuilder req = AssinaturaTeste.get("/beneficiarios/" + beneficiario + "/agenda");
+        random.proximosDoubles(0.05);
+
+        MockHttpServletResponse resposta = mvc.perform(req).andReturn().getResponse();
+
+        assertThat(resposta.getStatus()).isEqualTo(503);
+        assertThat(codigo(resposta)).isEqualTo("CENTRAL_INDISPONIVEL");
+        assertThat(respostaAssinadaCorretamente(resposta, req.buildRequest(null).getHeader("X-Signature"))).isTrue();
+    }
+
+    @Test
+    void timeoutPausaEResponde504SemProcessar() throws Exception {
+        String chave = UUID.randomUUID().toString();
+        random.proximosDoubles(0.12);
+
+        MockHttpServletResponse resposta = api.enviar(chave, corpoValido(beneficiario, parcelas));
+
+        assertThat(pausador.pausas()).containsExactly(Duration.ofSeconds(5));
+        assertThat(resposta.getStatus()).isEqualTo(504);
+        assertThat(codigo(resposta)).isEqualTo("CENTRAL_TIMEOUT");
+        assertThat(operacoes.buscarPorChave(chave)).isEmpty();
+        assertThat(api.statusDaParcela(beneficiario, parcelas.getFirst())).isEqualTo("ABERTA");
+    }
+
+    @Test
+    void timeoutAposProcessarGravaAOperacaoEPausa() throws Exception {
+        String chave = UUID.randomUUID().toString();
+        random.proximosDoubles(0.17);
+
+        MockHttpServletResponse resposta = api.enviar(chave, corpoValido(beneficiario, parcelas));
+
+        assertThat(pausador.pausas()).containsExactly(Duration.ofSeconds(5));
+        assertThat(resposta.getStatus()).isEqualTo(202);
+        assertThat(operacoes.buscarPorChave(chave)).isPresent();
+        assertThat(api.statusDaParcela(beneficiario, parcelas.getFirst())).isEqualTo("EM_PORTABILIDADE");
+    }
+
+    @Test
+    void respostaInvalidaComCorpoTruncadoSemProcessar() throws Exception {
+        String chave = UUID.randomUUID().toString();
+        random.proximoBoolean(true);
+        random.proximosDoubles(0.21);
+
+        MockHttpServletResponse resposta = api.enviar(chave, corpoValido(beneficiario, parcelas));
+
+        assertThat(resposta.getStatus()).isEqualTo(200);
+        assertThatThrownBy(() -> JsonPath.parse(resposta.getContentAsString()).read("$.protocolo"))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(operacoes.buscarPorChave(chave)).isEmpty();
+    }
+
+    @Test
+    void respostaInvalidaComAssinaturaErradaNaAgenda() throws Exception {
+        MockHttpServletRequestBuilder req = AssinaturaTeste.get("/beneficiarios/" + beneficiario + "/agenda");
+        random.proximoBoolean(false);
+        random.proximosDoubles(0.16);
+
+        MockHttpServletResponse resposta = mvc.perform(req).andReturn().getResponse();
+
+        assertThat(resposta.getStatus()).isEqualTo(200);
+        assertThat(respostaAssinadaCorretamente(resposta, req.buildRequest(null).getHeader("X-Signature"))).isFalse();
+    }
+
+    @Test
+    void semFalhaSorteadaAAgendaRespondeNormalmente() throws Exception {
+        assertThat(agendaComSorteio(0.50).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void consultaDeStatusTambemSofreFalhas() throws Exception {
+        String protocolo = protocolo(api.enviar(UUID.randomUUID().toString(), corpoValido(beneficiario, parcelas)));
+        random.proximosDoubles(0.05);
+
+        MockHttpServletResponse resposta = api.consultar(protocolo);
+
+        assertThat(resposta.getStatus()).isEqualTo(503);
+    }
+
+    @Test
+    void conveniosEAutorizacoesNuncaSofremFalhaAleatoria() throws Exception {
+        random.proximosDoubles(0.0, 0.0);
+
+        assertThat(mvc.perform(AssinaturaTeste.get("/convenios")).andReturn().getResponse().getStatus())
+                .isEqualTo(200);
+        api.autorizar(beneficiarioUnico("BEN"), "CONV-001");
+    }
+}

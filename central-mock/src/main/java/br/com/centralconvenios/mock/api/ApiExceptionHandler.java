@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
@@ -28,6 +29,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(CentralException.class)
     ResponseEntity<ErroResponse> negocio(CentralException e) {
         return erro(e.status(), e.codigo(), e.getMessage());
+    }
+
+    /** Falha simulada: 200 com JSON truncado. A resposta é assinada normalmente; o corpo é que não serve. */
+    @ExceptionHandler(RespostaMalformadaException.class)
+    ResponseEntity<String> respostaMalformada(RespostaMalformadaException e) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body("{\"protocolo\":\"PROT-");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

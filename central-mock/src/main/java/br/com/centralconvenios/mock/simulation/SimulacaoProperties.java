@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import java.math.BigDecimal;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -33,6 +34,10 @@ public record SimulacaoProperties(
 
     @AssertTrue(message = "a soma das taxas de falha não pode passar de 1.0")
     public boolean isSomaDasFalhasValida() {
-        return taxaIndisponibilidade + taxaTimeout + taxaTimeoutAposProcessar + taxaRespostaInvalida <= 1.0;
+        BigDecimal soma = BigDecimal.valueOf(taxaIndisponibilidade)
+                .add(BigDecimal.valueOf(taxaTimeout))
+                .add(BigDecimal.valueOf(taxaTimeoutAposProcessar))
+                .add(BigDecimal.valueOf(taxaRespostaInvalida));
+        return soma.compareTo(BigDecimal.ONE) <= 0;
     }
 }

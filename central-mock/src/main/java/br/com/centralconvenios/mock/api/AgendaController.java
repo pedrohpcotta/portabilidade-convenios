@@ -1,9 +1,12 @@
 package br.com.centralconvenios.mock.api;
 
+import br.com.centralconvenios.mock.simulation.EndpointSimulado;
+import br.com.centralconvenios.mock.simulation.SimulacaoService;
 import br.com.centralconvenios.mock.store.AgendaStore;
 import br.com.centralconvenios.mock.store.AutorizacaoStore;
 import br.com.centralconvenios.mock.store.ParcelaMock;
 import br.com.centralconvenios.mock.store.StatusParcela;
+import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,14 +30,22 @@ public class AgendaController {
 
     private final AutorizacaoStore autorizacoes;
     private final AgendaStore agendas;
+    private final SimulacaoService simulacao;
+    private final SimulacaoHttp simulacaoHttp;
 
-    public AgendaController(AutorizacaoStore autorizacoes, AgendaStore agendas) {
+    public AgendaController(AutorizacaoStore autorizacoes, AgendaStore agendas, SimulacaoService simulacao,
+                            SimulacaoHttp simulacaoHttp) {
         this.autorizacoes = autorizacoes;
         this.agendas = agendas;
+        this.simulacao = simulacao;
+        this.simulacaoHttp = simulacaoHttp;
     }
 
     @GetMapping("/beneficiarios/{beneficiarioId}/agenda")
-    public List<ParcelaResponse> agenda(@PathVariable String beneficiarioId) {
+    public List<ParcelaResponse> agenda(@PathVariable String beneficiarioId, HttpServletRequest request) {
+        // Leitura: com assinatura corrompida, a agenda real sai assim mesmo (o backend precisa rejeitá-la).
+        simulacaoHttp.aplicarAntesDeProcessar(
+                simulacao.sortearFalha(EndpointSimulado.AGENDA, beneficiarioId), request);
         List<String> convenios = autorizacoes.convenioIdsAutorizados(beneficiarioId);
         if (convenios.isEmpty()) {
             throw new CentralException(HttpStatus.FORBIDDEN, "AUTORIZACAO_NAO_ENCONTRADA",
