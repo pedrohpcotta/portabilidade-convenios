@@ -72,3 +72,56 @@ Uma entrada por fase. Preenchida pelo Claude Code ao fim de cada fase e revisada
 - Obs.: o login no `gh` foi feito com um token pessoal que acabou colado no chat. A IA recomendou revogá-lo e gerar outro.
 
 **Pendências para a próxima fase:** Fase 1 (central-mock: HMAC, stores, agenda, operações, simulação, admin).
+
+### Fase 1 — Central mock · 2026-12-03
+**Tasks concluídas:** plano (plan mode, aprovado com D8–D14) + commit de docs + T1.1 a T1.8 + `scripts/central-demo.sh`.
+**Testes:** 114 novos no central-mock, 115 no módulo, todos verdes. `./mvnw -B -ntp verify` na raiz: backend 1/1 e
+central-mock 115/115, BUILD SUCCESS.
+
+**TDD — testes escritos antes e vistos falhando (pedido explícito do humano):**
+| Task | Ponto | Vermelho mostrado |
+|---|---|---|
+| T1.1 | HMAC (`HmacSignerTest`, vetores gerados com openssl) | 19/19 falhando contra o esqueleto que lançava `UnsupportedOperationException` |
+| T1.2 | Filtros HMAC (`HmacFiltersTest`) | 10/10 falhando (+2 testes pela rede real com `RANDOM_PORT`) |
+| T1.5 | Idempotência e campo `assinatura` (M-02, M-06) | 12/12 falhando |
+| T1.6 | Ciclo assíncrono (M-03) | 6/6 falhando: 2 por rota inexistente e 4 por `atualizar` não implementado |
+| T1.7 | Sorteio de falhas e cenários (M-04) | 42 de 46 falhando. Os 4 que já passavam cobriam comportamento existente (decisão por taxa, sem falha, `/convenios`) |
+
+T1.3, T1.4 e T1.8 não são pontos de TDD obrigatório pelo CLAUDE.md §5; testes e código entraram juntos.
+
+**Desenho que atende aos pedidos do humano:**
+- `ContentCachingResponseWrapper` no filtro mais externo assina **toda** resposta: erros do advice, o 401 do D5 (com `""`),
+  `/admin` e `/actuator`.
+- `RandomGenerator` e `Clock` injetados no `SimulacaoService`, `Clock` no `FinalizadorOperacoesJob`. Nos testes:
+  `RandomFixo` (sorteio programado), `MutableClock` (tempo avançado à mão) e `PausadorDeTeste` (registra a pausa sem
+  dormir). Nenhum `Thread.sleep` em teste: o job real roda e o teste espera com Awaitility.
+- `simulacao.habilitada=false` no perfil `test`. Só `SimulacaoServiceTest` e `FalhasAleatoriasTest`, cujo objeto **é** a
+  falha, ligam a simulação.
+
+**Problemas/erros da IA e correções:**
+- **Bug real achado pelos testes de borda (T1.7):** as faixas de falha eram acumuladas em `double`, e
+  `0.10 + 0.05 = 0.15000000000000002` fazia o sorteio 0.15 cair em TIMEOUT, e não em TIMEOUT_APOS_PROCESSAR. Passou para
+  `BigDecimal`. A mesma armadilha existia na validação "soma das taxas ≤ 1" do `SimulacaoProperties` e foi corrigida junto
+  (coberta no `AdminControllerTest` com soma exatamente 1.0).
+- T1.6: o primeiro "vermelho" não era legítimo. A config de teste declarava dois beans `@Primary` do tipo `Clock`
+  (`MutableClock` já é um `Clock`), e o contexto nem subia. A IA olhou a causa raiz antes de seguir, corrigiu para um único
+  bean e só então mostrou o vermelho certo.
+- `MockMvcRequestBuilders.request(String, String)` não existe → `HttpMethod.valueOf`. `@ExceptionHandler(ErrorResponse.class)`
+  não compila (é interface fora da hierarquia de `Throwable`) → `instanceof` no handler genérico. Um cast inválido no
+  `AgendaControllerTest` foi trocado por uma checagem de ids.
+- Helper de teste `enviar2` renomeado para `enviarComOutroBeneficiario` antes do commit.
+
+**Decisões tomadas durante a fase:** D8–D14 (aprovadas com o plano) e as interpretações I1–I6 (`decisions-log.md`), que
+**aguardam confirmação** neste checkpoint.
+
+**Demonstração (Checkpoint 1):** `./mvnw -pl central-mock spring-boot:run` e depois `scripts/central-demo.sh`. O script faz
+reset/PUT no admin → convênios → 2 autorizações → agenda → operação + replay (mesmo protocolo, `Idempotent-Replayed: true`)
+→ polling com `Retry-After` até CONFIRMADA → parcelas PORTADA com o cessionário → cenário `REJ` até REJEITADA com as parcelas
+ABERTA de novo → requisição adulterada → 401. A assinatura de **toda** resposta é verificada com openssl. Teste negativo:
+com `CENTRAL_HMAC_SECRET=errado`, o script aborta na primeira resposta.
+
+**Revisão independente:** não houve nesta fase. Todo o código foi escrito e revisado pela mesma sessão de IA.
+
+**Feedback do humano no checkpoint:** _(pendente)_
+**Pendências para a próxima fase:** Fase 2 (backend: domínio e persistência). Lembrete de segurança: revogar o token
+GitHub que foi colado no chat na Fase 0.

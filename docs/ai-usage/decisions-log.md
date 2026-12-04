@@ -69,6 +69,19 @@ Formato: data · decisão · opções consideradas · motivo · impacto nas spec
 | D13 | Testabilidade do sono e IDs de parcela | `duracaoTimeout` configurável + `Pausador` injetável; `parcelaId` via `UUID.nameUUIDFromBytes` |
 | D14 | Assinatura de resposta por filtro; config de chaves | `HmacResponseSigningFilter` (no lugar do advice citado na 02); `central.hmac.*` com as mesmas env vars do backend |
 
+### 2026-12-03 — Interpretações da IA na implementação da Fase 1 (para confirmação no checkpoint)
+- **Origem:** decididas pela IA durante as T1.2–T1.8, dentro do que a spec 04 e as decisões D8–D14 permitem. Nenhuma muda
+  o contrato visível ao backend. Se o humano discordar de alguma, ela vira uma decisão formal e a spec 04 é atualizada.
+
+| # | Ponto | Interpretação implementada |
+|---|---|---|
+| I1 | `taxaRejeicao` com `habilitada=false` | Continua valendo: é resultado de negócio, não falha de infraestrutura. `habilitada=false` desliga só as 4 taxas de falha. Os testes usam `taxa-rejeicao: 0.0` |
+| I2 | Cenários × `taxaRejeicao` | Cenários ignoram a taxa: `REJ` sempre rejeita (`MARGEM_CONSIGNAVEL_INSUFICIENTE`), `LENTO` confirma em 60 s e os demais confirmam |
+| I3 | "Resposta inválida" com assinatura errada | No POST de operação, sem processar: 202 com um protocolo aleatório não registrado e assinatura corrompida. Em leituras (agenda/status), sai o corpo real com a assinatura corrompida |
+| I4 | Erros 4xx do próprio Spring (405, 415, 406…) | Mantêm o status HTTP; o `codigo` é `RECURSO_NAO_ENCONTRADO` para 404/405 e `DADOS_INVALIDOS` para os demais |
+| I5 | `INDISP`/`RECUSA` × validações | Avaliados depois da validação do corpo e antes da idempotência: nada é processado nem registrado |
+| I6 | `PUT /admin/simulacao` | Substitui a configuração inteira (todos os campos obrigatórios), não é um patch |
+
 ### 2026-12-03 — Frontend: ESLint + TypeScript 6.0 (T0.4)
 - **Origem:** levantado pela IA durante a T0.4, decidido pelo humano.
 - **Contexto:** o template atual do Vite (`create-vite` 9.4) troca o ESLint pelo **oxlint** e traz **TypeScript 7** (nativo). O `typescript-eslint` só suporta TypeScript `< 6.1`, então ESLint e TS 7 não funcionam juntos.
