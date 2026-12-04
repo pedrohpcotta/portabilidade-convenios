@@ -47,7 +47,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 ## Fase 3 — Backend: cliente da Central (`06-integration-resilience.md` §4)
 - [x] T3.1 `AppProperties` + `RestClientConfig` (JDK client, timeouts).
 - [ ] T3.2 `HmacSigner` do backend (cópia independente, com testes U-06) + interceptor de assinatura e correlationId.
-- [ ] T3.3 Hierarquia sealed `CentralIntegracaoException` + `CentralErrorMapper` (U-07).
+- [x] T3.3 Hierarquia sealed `CentralIntegracaoException` + `CentralErrorMapper` (U-07).
 - [ ] T3.4 `CentralConveniosHttpClient implements CentralConveniosPort`: convenios, autorização, agenda, envio (com Idempotency-Key), status (204/Retry-After). Verificação da assinatura da resposta antes de desserializar.
 - [ ] T3.5 `CentralStub` de teste (WireMock com assinatura dinâmica) + testes de contrato do client para cada endpoint e cada falha.
 
