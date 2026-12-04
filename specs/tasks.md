@@ -37,7 +37,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T2.2 `ContaRecebimento` (validação + máscara), `Elegibilidade` (U-08), `BackoffPolicy` (U-04), `RequestHash` (U-05).
 - [x] T2.3 Flyway V1–V4 exatamente como na spec (inclui o trigger e o índice único parcial).
 - [x] T2.4 Entidades JPA + Spring Data + adapters dos ports + mappers domínio↔JPA. `OperacaoEventoEntity` `@Immutable`, sem setters.
-- [ ] T2.5 Query `findVencidasForUpdateSkipLocked(status, agora, limite)` (native) + `findByIdForUpdate`.
+- [x] T2.5 Query `findVencidasForUpdateSkipLocked(status, agora, limite)` (native) + `findByIdForUpdate`.
 - [ ] T2.6 Testes I-22 e I-23 (base) com Testcontainers. `ArchitectureTest` (A-01).
 
 **✅ Checkpoint 2:** testes unitários + persistência + ArchUnit verdes. Parar.

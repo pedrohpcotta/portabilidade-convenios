@@ -3,11 +3,15 @@ package br.com.portabilidade.adapter.out.persistence;
 import br.com.portabilidade.application.port.out.OperacaoRepositoryPort;
 import br.com.portabilidade.domain.operacao.DadosOperacao;
 import br.com.portabilidade.domain.operacao.Operacao;
+import br.com.portabilidade.domain.operacao.StatusOperacao;
+import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -49,5 +53,18 @@ class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
     @Transactional(readOnly = true)
     public Optional<Operacao> buscarPorIdempotencyKey(String idempotencyKey) {
         return repository.findByIdempotencyKey(idempotencyKey).map(OperacaoMapper::paraDominio);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Operacao> buscarVencidasParaProcessar(StatusOperacao status, Instant agora, int limite) {
+        return repository.findVencidasForUpdateSkipLocked(status.name(), agora, limite).stream()
+                .map(OperacaoMapper::paraDominio).toList();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Operacao> buscarPorIdParaAtualizar(UUID id) {
+        return repository.findByIdForUpdate(id).map(OperacaoMapper::paraDominio);
     }
 }
