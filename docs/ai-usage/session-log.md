@@ -430,4 +430,19 @@ certo; fica o registro de que reiniciar o mock com operações em andamento leva
 **Feedback do humano no checkpoint:** "Aprovado. Evidências fortes: integração real com os 7 cenários, teste de caos sem
 duplicatas, mutações provando SKIP LOCKED e isolamento de falhas. Revisão independente do backend feita em sessão
 separada (ver docs/ai-usage/reviews/)."
-**Pendências para a próxima fase:** Fase 6 (frontend: base, opt-in e agenda), conforme `specs/tasks.md`.
+**Pós-checkpoint (pedidos do humano antes da Fase 6):**
+- **Revisão independente do backend:** o relatório `docs/ai-usage/reviews/revisao-backend-fase5.md` citado no feedback
+  não está no repositório (nem local, nem no `origin/main`). O humano decidiu: push agora e tratar os achados quando o
+  arquivo chegar, antes de começar a Fase 6. **Pendente.**
+- **Critério (c) do `chaos.sh`** (nenhuma parcela em duas operações ativas): o script não verificava. Agora cada
+  beneficiário recebe dois POSTs concorrentes (chaves diferentes, mesma parcela), e o script exige uma operação por
+  beneficiário e nenhuma parcela repetida entre as não `REJEITADA`. Rodada: exit 0; 20 operações (14 `CONCLUIDA`,
+  6 `REJEITADA`), 15 POSTs concorrentes recusados com 409 pela `uk_parcela_ativa`; (a), (b) e (c) OK.
+- **`operacaoId` no MDC dos workers:** o use case avisa o worker do id logo depois do lock (callback no port); o
+  `LoteDeOperacoes` põe o id no MDC e o remove no `finally`, por operação. Padrão de log `[correlationId] [op:id]`.
+  Conferido no log real: envio imediato com o correlationId do POST e o `op:`, consulta do scheduler com o `op:`.
+  Testes vistos vermelhos antes (`LoteDeOperacoesTest`, `LogDosWorkersApiTest`). Backend: 567 testes.
+- **CI:** verde (`a8f83b1`), https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47346300202
+
+**Pendências para a próxima fase:** achados da revisão independente (quando o relatório chegar); depois a Fase 6
+(frontend: base, opt-in e agenda), conforme `specs/tasks.md`.
