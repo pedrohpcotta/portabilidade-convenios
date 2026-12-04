@@ -16,7 +16,13 @@ Perfil `test` do backend: `poll-interval: 100ms`, `base-delay: 50ms`, `max-delay
 
 WireMock: um helper `CentralStub` que gera respostas **assinadas corretamente** (reusa o `HmacSigner`), com
 métodos como `agendaRetorna(...)`, `envioAceita(protocolo)`, `envioFalha(503)`, `envioTimeoutDepoisAceita(protocolo)`,
-`statusPendente(retryAfter)`, `statusConfirmada()`, `respostaComAssinaturaInvalida()`.
+`statusPendente(retryAfter)`, `statusConfirmada()`, `respostaComAssinaturaInvalida()`, `respostaAssinadaParaOutraRequisicao()`.
+
+**Golden vectors de HMAC (D22):** `hmac-test-vectors.json`, idêntico em `backend/src/test/resources` e
+`central-mock/src/test/resources`, gerado por `scripts/gerar-hmac-vectors.sh` (openssl). Casos: GET sem corpo, POST com
+corpo e `Idempotency-Key`, path com query string, resposta 401 assinada com `""` e campo `assinatura` da operação. Os dois
+`HmacSigner` (sem código compartilhado) passam nos mesmos vetores, e um teste do backend garante que os dois arquivos
+são idênticos byte a byte.
 A assinatura da resposta depende do `X-Signature` da requisição. Use um `ResponseTransformer`/extension do WireMock
 para assinar dinamicamente.
 

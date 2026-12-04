@@ -91,6 +91,22 @@ Detalhe de implementação decidido pela IA: o status real do endpoint é mantid
 assinatura é válida sobre os bytes truncados, para que o defeito fique só no corpo. O truncamento saiu do handler de
 exceção e foi para o `HmacResponseSigningFilter`, depois do processamento. Teste escrito antes e visto falhando.
 
+### 2026-12-03 — Revisão da Fase 3 (backend: cliente da Central)
+- **Origem:** D22 (golden vectors), a amarração da verificação à requisição de origem, os timeouts reais e os casos do
+  U-07 vieram do humano no Checkpoint 2. As demais lacunas foram levantadas pela IA no plano da Fase 3 e aprovadas pelo
+  humano junto com o plano.
+
+| # | Lacuna | Decisão |
+|---|---|---|
+| D22 | Interoperabilidade do HMAC sem compartilhar código | Golden vectors `hmac-test-vectors.json`, idênticos nos recursos de teste do backend e do central-mock, gerados uma vez por `scripts/gerar-hmac-vectors.sh` (openssl). Os dois `HmacSigner` passam nos mesmos vetores; teste de bytes idênticos. Garante que as duas implementações falam o mesmo contrato sem acoplar código (ADR-0003) |
+| D23 | Onde ficam o port, os DTOs e as exceções da Central | `application/port/out/central/`, Java puro |
+| D24 | Campo `assinatura` do envio | Calculado no client; o port recebe só os campos de negócio |
+| D25 | Retry-After ausente ou inválido | Ignorado (WARN): 204 → `Pendente(base-delay da consulta)`; 429 → sem `retryAfter` |
+| D26 | Status por endpoint e não previstos | Tabela da 06 §4 + 504 → Timeout; 403 com outro código → ErroCliente; 422 sem `codigo` e qualquer status não previsto → RespostaInvalida |
+| D27 | Ordem da verificação da resposta | Headers presentes → janela do timestamp (±300 s) → HMAC amarrado ao `X-Signature` da própria requisição → status → desserialização → campos obrigatórios |
+| D28 | Exceções de transporte | Timeout (connect/read) → Timeout; connect refused, host desconhecido, conexão fechada → Indisponível |
+| D29 | `X-Correlation-Id` nos workers | Do MDC; se ausente, um UUID por chamada |
+
 ### 2026-12-03 — Revisão da Fase 2 (backend: domínio e persistência)
 - **Origem:** D15 e D16 (parte) vieram de pedido do humano no Checkpoint 1 (todo método retornando
   `List<EventoOperacao>`, assinaturas com `LimitesConsulta` e `agora`). As demais lacunas foram levantadas pela IA no plano

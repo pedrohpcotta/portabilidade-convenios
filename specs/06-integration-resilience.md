@@ -94,6 +94,15 @@ Com `Retry-After`: `efetivo = max(retryAfter, delay)`.
 - Um `ClientHttpRequestInterceptor` assina a requisição (HMAC) e propaga `X-Correlation-Id`.
 - A resposta é lida como `byte[]`. A assinatura é verificada **antes** da desserialização. Depois disso, o JSON é
   desserializado e os campos obrigatórios são validados (ex.: `protocolo` não vazio).
+- **Verificação da resposta (D27)**, em **toda** resposta, inclusive de erro, nesta ordem: (1) `X-Signature` e
+  `X-Timestamp` presentes; (2) `X-Timestamp` dentro de ±`app.central.clock-skew-tolerance` (anti-replay); (3) HMAC
+  amarrado ao `X-Signature` **da própria requisição**. O interceptor que assina é o mesmo que verifica, então a amarração
+  vale por construção. Só depois vêm o status, a desserialização e os campos obrigatórios.
+- **`X-Correlation-Id` (D29):** vem do MDC (`correlationId`); fora de requisição web (workers), é gerado um UUID por chamada.
+- **Campo `assinatura` do envio (D24):** calculado pelo client com o mesmo `HmacSigner`/secret. O port recebe só os campos
+  de negócio.
+- **Port e exceções (D23):** `application/port/out/central/` (`CentralConveniosPort`, records de entrada e saída, `StatusCentral`
+  sealed e a hierarquia `CentralIntegracaoException`), tudo Java puro.
 
 ### Mapeamento de erros → exceções tipadas (RNF-04)
 
@@ -109,6 +118,16 @@ Com `Retry-After`: `efetivo = max(retryAfter, delay)`.
 
 Todas estendem `CentralIntegracaoException` (sealed) com `boolean retentavel()`, `Integer httpStatus()`,
 `Optional<Duration> retryAfter()`. O `GlobalExceptionHandler` traduz para `ProblemDetail`.
+
+**Detalhes do mapeamento (D25, D26, D28):**
+- Status esperados por endpoint: `GET /convenios` 200 · `POST /autorizacoes` 201 · agenda 200 · envio 202 · status 200 ou 204.
+- **504** → `CentralTimeoutException` (retentável). 403 com código diferente de `AUTORIZACAO_NAO_ENCONTRADA` →
+  `CentralErroClienteException`. 422 sem `codigo` legível → `CentralRespostaInvalidaException`.
+- Qualquer outro status (2xx inesperado, 3xx, 418…) → "status não previsto" → `CentralRespostaInvalidaException`.
+- Transporte: `HttpTimeoutException` (connect ou read) → `CentralTimeoutException`; `ConnectException`, host
+  desconhecido ou conexão fechada → `CentralIndisponivelException`.
+- `Retry-After` ausente, não numérico, negativo ou em formato de data é **ignorado** (WARN). No 204, o resultado é
+  `Pendente(app.consulta.base-delay)`; no 429, `retryAfter()` vazio. O status continua válido.
 
 ## 5. Concorrência e consistência
 - Lock otimista (`@Version`) em `Operacao` como defesa adicional contra atualizações concorrentes.

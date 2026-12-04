@@ -40,7 +40,8 @@ br.com.portabilidade
 │   └── shared/BackoffPolicy.java, DomainException.java
 ├── application/
 │   ├── port/in/                  # interfaces dos casos de uso
-│   ├── port/out/                 # CentralConveniosPort, OperacaoRepositoryPort, EventoRepositoryPort,
+│   ├── port/out/                 # OperacaoRepositoryPort, EventoRepositoryPort, central/ (CentralConveniosPort,
+│   │                             # records e exceções CentralIntegracaoException — D23),
 │   │                             # AutorizacaoRepositoryPort, CarteiraRepositoryPort,
 │   │                             # NotificadorOperacaoPort (+ record OperacaoSolicitada — ver 06 §2)
 │   └── usecase/
