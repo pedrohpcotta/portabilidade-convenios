@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -19,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Adapter do agregado. Atualiza a entidade gerenciada (não faz merge de instância nova): compara a versão do
  * domínio com a do banco (versão velha → conflito) e o {@code @Version} cobre a corrida entre transações (D21).
+ * Violação de {@code uk_operacao_idempotency_key} ou {@code uk_parcela_ativa} sai como
+ * {@code UnicidadeVioladaException} (D30); a transação corrente fica perdida.
  */
 @Component
 class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
@@ -42,7 +45,11 @@ class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
                     return existente;
                 })
                 .orElseGet(() -> OperacaoMapper.nova(d));
-        return OperacaoMapper.paraDominio(repository.saveAndFlush(entity));
+        try {
+            return OperacaoMapper.paraDominio(repository.saveAndFlush(entity));
+        } catch (DataIntegrityViolationException violacao) {
+            throw ViolacaoDeUnicidade.traduzir(violacao).orElseThrow(() -> violacao);
+        }
     }
 
     @Override

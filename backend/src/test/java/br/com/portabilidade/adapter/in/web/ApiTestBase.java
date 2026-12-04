@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import br.com.portabilidade.TestcontainersConfiguration;
 import br.com.portabilidade.adapter.out.central.CentralStub;
 import br.com.portabilidade.application.usecase.ListarConveniosUseCase;
+import br.com.portabilidade.support.EventosCapturados;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -34,7 +35,7 @@ import org.springframework.web.client.RestClient;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, EventosCapturados.class})
 public abstract class ApiTestBase {
 
     protected static final String BENEFICIARIO = "12345678900";
@@ -76,6 +77,9 @@ public abstract class ApiTestBase {
     @Autowired
     private ListarConveniosUseCase listarConvenios;
 
+    @Autowired
+    protected EventosCapturados notificacoes;
+
     protected final CentralStub stub = new CentralStub(wm);
     private RestClient http;
 
@@ -84,6 +88,7 @@ public abstract class ApiTestBase {
         wm.resetAll();
         jdbc.execute("truncate operacao_evento, operacao_parcela, carteira_recebivel, operacao, autorizacao cascade");
         listarConvenios.invalidarCache();
+        notificacoes.limpar();
         http = RestClient.builder()
                 .baseUrl("http://localhost:" + porta)
                 .requestFactory(new JdkClientHttpRequestFactory())
@@ -139,6 +144,10 @@ public abstract class ApiTestBase {
 
     protected int contar(String tabela) {
         return jdbc.queryForObject("select count(*) from " + tabela, Integer.class);
+    }
+
+    protected int contarEventos(String tipo) {
+        return jdbc.queryForObject("select count(*) from operacao_evento where tipo = ?", Integer.class, tipo);
     }
 
     protected void autorizar(String beneficiarioId, String convenioId) {

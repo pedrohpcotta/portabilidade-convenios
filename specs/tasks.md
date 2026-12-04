@@ -59,7 +59,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T4.1 `CorrelationIdFilter` (MDC + header de resposta) + `GlobalExceptionHandler` (ProblemDetail + `ErrorCode`).
 - [x] T4.2 `RegistrarAutorizacaoUseCase` + `POST/GET /autorizacoes` + `GET /convenios` (cache). Teste I-14.
 - [x] T4.3 `ConsultarAgendaUseCase` (elegibilidade combinando agenda + reservas locais) + endpoint. Testes I-07..I-10.
-- [ ] T4.4 Testes I-01..I-04 (vermelhos) → `IniciarPortabilidadeUseCase` + `POST /operacoes` (idempotência pelo banco, tratamento da constraint por nome).
+- [x] T4.4 Testes I-01..I-04 (vermelhos) → `IniciarPortabilidadeUseCase` + `POST /operacoes` (idempotência pelo banco, tratamento da constraint por nome).
 - [ ] T4.5 `ConsultarOperacoesUseCase` + `GET /operacoes` (filtros, paginação), `GET /operacoes/{id}`, `/eventos`, `GET /carteira`. `statusExibicao`, `terminal`, `acoesDisponiveis`.
 - [ ] T4.6 CORS + springdoc.
 

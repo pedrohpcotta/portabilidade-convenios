@@ -1,5 +1,7 @@
 package br.com.portabilidade.adapter.out.persistence;
 
+import br.com.portabilidade.domain.operacao.EventoRegistrado;
+import br.com.portabilidade.application.port.out.UnicidadeVioladaException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -38,6 +40,49 @@ class OperacaoPersistenceAdapterTest extends PersistenciaTestBase {
 
     private Operacao buscar(UUID id) {
         return tx.execute(s -> operacoes.buscarPorId(id).orElseThrow());
+    }
+
+    @Test
+    void mesmaIdempotencyKeyViraUnicidadeVioladaDeIdempotencyKey() {
+        Operacao primeira = Operacao.solicitar(UUID.randomUUID(), "chave-repetida", "a".repeat(64), "123",
+                List.of(parcela("PAR-1")), "NOVA-CREDORA-SA", CONTA, T0).operacao();
+        Operacao segunda = Operacao.solicitar(UUID.randomUUID(), "chave-repetida", "a".repeat(64), "123",
+                List.of(parcela("PAR-2")), "NOVA-CREDORA-SA", CONTA, T0).operacao();
+        salvar(primeira);
+
+        assertThatThrownBy(() -> salvar(segunda)).isInstanceOfSatisfying(UnicidadeVioladaException.class,
+                e -> assertThat(e.restricao()).isEqualTo(UnicidadeVioladaException.Restricao.IDEMPOTENCY_KEY));
+        Optional<Operacao> naoGravada = tx.execute(s -> operacoes.buscarPorId(segunda.id()));
+        assertThat(naoGravada).isEmpty();
+    }
+
+    @Test
+    void constraintSemTraducaoSaiComoAExcecaoOriginal() {
+        Operacao a = salvar(solicitar("PAR-1").operacao());
+        Operacao b = salvar(solicitar("PAR-2").operacao());
+        a.aceitarProtocolo("PROT-IGUAL", false, T1, T1, LIMITES_CONSULTA);
+        b.aceitarProtocolo("PROT-IGUAL", false, T1, T1, LIMITES_CONSULTA);
+        salvar(a);
+
+        assertThatThrownBy(() -> salvar(b)).isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uk_operacao_protocolo");
+    }
+
+    @Test
+    void deveListarOsEventosRegistradosComIdSequencial() {
+        OperacaoCriada criada = solicitar("PAR-1");
+        salvar(criada.operacao());
+        tx.executeWithoutResult(s -> eventos.anexar(criada.operacao().id(), criada.eventos()));
+        tx.executeWithoutResult(s -> eventos.anexar(criada.operacao().id(),
+                criada.operacao().registrarRequisicaoDuplicada("k", T1)));
+
+        List<EventoRegistrado> registrados = tx.execute(s -> eventos.listarRegistrados(criada.operacao().id()));
+
+        assertThat(registrados).extracting(r -> r.evento().tipo())
+                .containsExactly(TipoEvento.OPERACAO_SOLICITADA, TipoEvento.REQUISICAO_DUPLICADA_IGNORADA);
+        assertThat(registrados.get(1).id()).isGreaterThan(registrados.get(0).id());
+        assertThat(registrados.get(0).evento()).isEqualTo(
+                tx.execute(s -> eventos.listarPorOperacao(criada.operacao().id())).get(0));
     }
 
     @Test
@@ -93,8 +138,9 @@ class OperacaoPersistenceAdapterTest extends PersistenciaTestBase {
         salvar(solicitar("PAR-1", "PAR-2").operacao());
         Operacao concorrente = solicitar("PAR-3", "PAR-2").operacao();
 
-        assertThatThrownBy(() -> salvar(concorrente)).isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("uk_parcela_ativa");
+        // D30/D32: o adapter identifica uk_parcela_ativa pelo nome e traduz para a exceção da aplicação.
+        assertThatThrownBy(() -> salvar(concorrente)).isInstanceOfSatisfying(UnicidadeVioladaException.class,
+                e -> assertThat(e.restricao()).isEqualTo(UnicidadeVioladaException.Restricao.PARCELA_ATIVA));
         Optional<Operacao> naoGravada = tx.execute(s -> operacoes.buscarPorId(concorrente.id()));
         assertThat(naoGravada).isEmpty();
     }

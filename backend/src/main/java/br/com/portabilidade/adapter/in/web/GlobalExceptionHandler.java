@@ -19,6 +19,7 @@ import br.com.portabilidade.application.port.out.central.CentralTimeoutException
 import br.com.portabilidade.domain.operacao.ContaRecebimentoInvalidaException;
 import br.com.portabilidade.domain.operacao.TransicaoInvalidaException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -106,6 +107,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.info("Conta de recebimento inválida: campo {}", ex.campo());
         return resposta(validacao("Conta de recebimento inválida.",
                 List.of(erroDeCampo("contaRecebimento." + ex.campo(), ex.regra())), request));
+    }
+
+    /** Validação manual do corpo (OperacaoController, D33): mesmo formato do Bean Validation automático. */
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ProblemDetail> violacoes(ConstraintViolationException ex, HttpServletRequest request) {
+        List<Map<String, String>> erros = ex.getConstraintViolations().stream()
+                .map(v -> erroDeCampo(v.getPropertyPath().toString(), v.getMessage()))
+                .sorted(Comparator.comparing((Map<String, String> e) -> e.get("field")))
+                .toList();
+        log.info("Corpo inválido: campos {}", erros.stream().map(e -> e.get("field")).toList());
+        return resposta(validacao("Um ou mais campos são inválidos.", erros, request));
     }
 
     // ---- Central (06 §4) --------------------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 package br.com.portabilidade.domain.operacao;
 
+import java.util.Set;
+
 /** Status da operação e transições permitidas — fonte única da tabela de 03-domain-model.md. */
 public enum StatusOperacao {
     SOLICITADA, PENDENTE, CONFIRMADA, CONCLUIDA, REJEITADA, FALHA_ENVIO, EXPIRADA;
@@ -23,6 +25,25 @@ public enum StatusOperacao {
     /** A UI para o polling: terminais + FALHA_ENVIO e EXPIRADA (aguardam ação do usuário). */
     public boolean terminalParaPolling() {
         return terminal() || this == FALHA_ENVIO || this == EXPIRADA;
+    }
+
+    /** Agrupamento exibido ao usuário (CA-04.2). */
+    public StatusExibicao exibicao() {
+        return switch (this) {
+            case SOLICITADA, PENDENTE -> StatusExibicao.PENDENTE;
+            case CONFIRMADA, CONCLUIDA -> StatusExibicao.CONFIRMADA;
+            case REJEITADA -> StatusExibicao.REJEITADA;
+            case FALHA_ENVIO, EXPIRADA -> StatusExibicao.FALHA;
+        };
+    }
+
+    /** Ações que a UI pode oferecer neste status. */
+    public Set<AcaoOperacao> acoesDisponiveis() {
+        return switch (this) {
+            case FALHA_ENVIO -> Set.of(AcaoOperacao.REENVIAR);
+            case EXPIRADA -> Set.of(AcaoOperacao.RECONSULTAR);
+            default -> Set.of();
+        };
     }
 
     /** Parcelas ficam reservadas (ativa) em todos os status, exceto REJEITADA. */

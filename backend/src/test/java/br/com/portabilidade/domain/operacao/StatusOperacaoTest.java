@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -82,5 +83,32 @@ class StatusOperacaoTest {
         for (StatusOperacao s : StatusOperacao.values()) {
             assertThat(s.reservaParcelas()).as(s.name()).isEqualTo(s != REJEITADA);
         }
+    }
+
+    // ---- apresentação: lugar único de statusExibicao, terminal (polling) e acoesDisponiveis (CA-04.2, 05) ----
+
+    static Stream<Arguments> apresentacaoPorStatus() {
+        return Stream.of(
+                Arguments.of(StatusOperacao.SOLICITADA, StatusExibicao.PENDENTE, false, Set.of()),
+                Arguments.of(StatusOperacao.PENDENTE, StatusExibicao.PENDENTE, false, Set.of()),
+                Arguments.of(StatusOperacao.CONFIRMADA, StatusExibicao.CONFIRMADA, false, Set.of()),
+                Arguments.of(StatusOperacao.CONCLUIDA, StatusExibicao.CONFIRMADA, true, Set.of()),
+                Arguments.of(StatusOperacao.REJEITADA, StatusExibicao.REJEITADA, true, Set.of()),
+                Arguments.of(StatusOperacao.FALHA_ENVIO, StatusExibicao.FALHA, true, Set.of(AcaoOperacao.REENVIAR)),
+                Arguments.of(StatusOperacao.EXPIRADA, StatusExibicao.FALHA, true, Set.of(AcaoOperacao.RECONSULTAR)));
+    }
+
+    @ParameterizedTest(name = "{0} → {1}, terminal={2}, ações={3}")
+    @MethodSource("apresentacaoPorStatus")
+    void deveCalcularExibicaoTerminalEAcoesDeCadaStatus(StatusOperacao status, StatusExibicao exibicao,
+                                                         boolean terminal, Set<AcaoOperacao> acoes) {
+        assertThat(status.exibicao()).isEqualTo(exibicao);
+        assertThat(status.terminalParaPolling()).isEqualTo(terminal);
+        assertThat(status.acoesDisponiveis()).isEqualTo(acoes);
+    }
+
+    @Test
+    void tabelaDeApresentacaoCobreTodosOsStatus() {
+        assertThat(apresentacaoPorStatus().map(a -> a.get()[0])).containsExactlyInAnyOrder(StatusOperacao.values());
     }
 }

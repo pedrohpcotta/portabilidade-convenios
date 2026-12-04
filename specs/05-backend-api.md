@@ -42,7 +42,8 @@ Repassa `GET /convenios` da Central (com cache em memória de 10 min).
 
 ## Operações (RF-03, RF-04, RF-05, RF-08)
 ### `POST /operacoes`
-Header **`Idempotency-Key: <uuid>`** obrigatório.
+Header **`Idempotency-Key: <uuid>`** obrigatório. Ausente, em branco ou fora do formato UUID canônico → 400
+`IDEMPOTENCY_KEY_OBRIGATORIA` (D34); o header é conferido antes do corpo (D33).
 ```json
 {
   "beneficiarioId": "12345678900",

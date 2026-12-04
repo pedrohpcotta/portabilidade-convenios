@@ -1,6 +1,7 @@
 package br.com.portabilidade.support;
 
 import br.com.portabilidade.application.port.out.OperacaoRepositoryPort;
+import br.com.portabilidade.application.port.out.UnicidadeVioladaException;
 import br.com.portabilidade.domain.operacao.Operacao;
 import br.com.portabilidade.domain.operacao.StatusOperacao;
 import java.time.Instant;
@@ -18,8 +19,20 @@ public final class FakeOperacoes implements OperacaoRepositoryPort {
 
     public final Map<UUID, Operacao> porId = new LinkedHashMap<>();
 
+    /**
+     * Simula a corrida perdida: no próximo {@code salvar}, esta operação "commita antes" (entra no mapa) e o salvar
+     * falha com a violação configurada, como o adapter real faria (D30).
+     */
+    public Operacao vencedoraDaCorrida;
+    public UnicidadeVioladaException.Restricao restricaoDaCorrida;
+
     @Override
     public Operacao salvar(Operacao operacao) {
+        if (vencedoraDaCorrida != null) {
+            porId.put(vencedoraDaCorrida.id(), vencedoraDaCorrida);
+            vencedoraDaCorrida = null;
+            throw new UnicidadeVioladaException(restricaoDaCorrida, null);
+        }
         porId.put(operacao.id(), operacao);
         return operacao;
     }

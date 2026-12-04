@@ -2,6 +2,7 @@ package br.com.portabilidade.adapter.out.persistence;
 
 import br.com.portabilidade.application.port.out.EventoRepositoryPort;
 import br.com.portabilidade.domain.operacao.EventoOperacao;
+import br.com.portabilidade.domain.operacao.EventoRegistrado;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -29,5 +30,12 @@ class EventoPersistenceAdapter implements EventoRepositoryPort {
     @Transactional(readOnly = true)
     public List<EventoOperacao> listarPorOperacao(UUID operacaoId) {
         return repository.findByOperacaoIdOrderByIdAsc(operacaoId).stream().map(mapper::paraDominio).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EventoRegistrado> listarRegistrados(UUID operacaoId) {
+        return repository.findByOperacaoIdOrderByIdAsc(operacaoId).stream()
+                .map(e -> new EventoRegistrado(e.id(), mapper.paraDominio(e))).toList();
     }
 }

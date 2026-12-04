@@ -238,4 +238,7 @@ create table carteira_recebivel (
   conta_numero varchar(16) not null,
   incluida_em timestamptz not null
 );
+
+-- V5__nomes_das_constraints.sql (D31): as uniques inline acima ganham nomes explícitos, porque a aplicação
+-- identifica a violação pelo nome (D30): uk_operacao_idempotency_key, uk_operacao_protocolo e uk_carteira_parcela.
 ```

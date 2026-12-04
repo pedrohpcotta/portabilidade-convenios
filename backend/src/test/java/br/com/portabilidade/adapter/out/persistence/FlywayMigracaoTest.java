@@ -21,11 +21,11 @@ class FlywayMigracaoTest {
     private JdbcTemplate jdbc;
 
     @Test
-    void deveAplicarAsQuatroMigracoesEmOrdem() {
+    void deveAplicarAsMigracoesEmOrdem() {
         List<String> versoes = jdbc.queryForList(
                 "select version from flyway_schema_history where success order by installed_rank", String.class);
 
-        assertThat(versoes).containsExactly("1", "2", "3", "4");
+        assertThat(versoes).containsExactly("1", "2", "3", "4", "5");
     }
 
     @Test
@@ -53,6 +53,20 @@ class FlywayMigracaoTest {
                 "select indexdef from pg_indexes where indexname = 'uk_parcela_ativa'", String.class);
 
         assertThat(definicao).contains("UNIQUE").contains("(parcela_id)").contains("WHERE ativa");
+    }
+
+    /** D31: a aplicação identifica a violação pelo nome (D30); nomes gerados pelo Postgres não podem sobrar. */
+    @Test
+    void deveNomearAsConstraintsDeUnicidade() {
+        List<String> constraints = jdbc.queryForList("""
+                select conrelid::regclass || '.' || conname from pg_constraint
+                 where contype = 'u' and connamespace = 'public'::regnamespace order by 1""", String.class);
+
+        assertThat(constraints).containsExactlyInAnyOrder(
+                "autorizacao.uk_autorizacao",
+                "operacao.uk_operacao_idempotency_key",
+                "operacao.uk_operacao_protocolo",
+                "carteira_recebivel.uk_carteira_parcela");
     }
 
     @Test
