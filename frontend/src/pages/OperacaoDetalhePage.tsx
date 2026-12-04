@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AlertasDaOperacao } from '@/features/operacao/AlertasDaOperacao'
+import { EventTimeline } from '@/features/operacao/EventTimeline'
 import { OperacaoStepper } from '@/features/operacao/OperacaoStepper'
 import { useContagemRegressiva } from '@/features/operacao/useContagemRegressiva'
 import { formatarData, formatarDataHora, formatarMoeda } from '@/lib/format'
@@ -141,6 +142,15 @@ export function OperacaoDetalhePage() {
               </li>
             ))}
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Trilha de auditoria</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EventTimeline eventos={op.eventos} />
         </CardContent>
       </Card>
     </section>

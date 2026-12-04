@@ -91,7 +91,7 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 ## Fase 7 — Frontend: operação, acompanhamento e auditoria
 - [x] T7.1 Nova operação: ContaRecebimentoForm (F-07), idempotency key em `useRef`, mutation com retry e a mesma chave. Testes F-02, F-03.
 - [x] T7.2 Detalhe: polling condicional, StatusBadge, OperacaoStepper, alertas, ações Reenviar/Reconsultar. Testes F-04, F-05.
-- [ ] T7.3 EventTimeline com detalhe expansível.
+- [x] T7.3 EventTimeline com detalhe expansível.
 - [ ] T7.4 Painel de auditoria (filtros, paginação, polling 5 s) + Carteira.
 
 **✅ Checkpoint 7:** todos os fluxos navegáveis; testes F-* verdes. Parar.

@@ -29,3 +29,10 @@ export function formatarData(data: string): string {
 export function formatarDataHora(instante: string): string {
   return dataHora.format(new Date(instante)).replace(',', '')
 }
+
+const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', timeStyle: 'medium' })
+
+/** `Instant` UTC → HH:mm:ss em America/Sao_Paulo (trilha de auditoria). */
+export function formatarHora(instante: string): string {
+  return hora.format(new Date(instante))
+}

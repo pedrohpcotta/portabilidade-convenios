@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MENSAGENS_ERRO, mensagemErroIntegracao, mensagemMotivoRejeicao } from '@/lib/errorMessages'
+import { TIPOS_EVENTO } from '@/lib/eventos'
 import { formatarMoeda } from '@/lib/format'
 import concluida from '@/test/fixtures/operacao-concluida.json'
 import expirada from '@/test/fixtures/operacao-expirada.json'
@@ -70,7 +71,9 @@ describe('Detalhe — dados', () => {
 
     expect(await screen.findByText(concluida.protocolo)).toBeTruthy()
     expect(badge()).toBe('Confirmada')
-    expect(screen.getByText(/\*{5}-0/)).toBeTruthy()
+    expect(screen.getByText('Conta', { selector: 'dt' }).nextElementSibling?.textContent).toBe(
+      '341 · ag. 1234 · conta *****-0',
+    )
     expect(normal(document.body.textContent)).toContain(normal(formatarMoeda(concluida.valorTotal)))
     expect(screen.getByText(concluida.parcelas[0].parcelaId)).toBeTruthy()
     expect(screen.getByText(/Consultas à Central/).textContent).toContain(String(concluida.tentativasConsulta))
@@ -174,6 +177,7 @@ describe('Detalhe — F-05 alertas e ações', () => {
     await waitFor(() => expect(badge()).toBe('Pendente'))
     expect(screen.queryByRole('button', { name: 'Reenviar' })).toBeNull()
     await waitFor(() => expect(log.indexOf('GET', log.indexOf('POST reenvio'))).toBeGreaterThan(-1)) // trilha refeita
+    expect(await screen.findByText(TIPOS_EVENTO.REENVIO_SOLICITADO)).toBeTruthy()
     const antes = gets()
     await vi.advanceTimersByTimeAsync(2000)
     await waitFor(() => expect(gets()).toBeGreaterThan(antes)) // polling voltou
