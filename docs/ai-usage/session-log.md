@@ -608,6 +608,9 @@ com 21 GETs e auditoria ao vivo, INVALIDA 8 s), sem erros no console.
 - Revisão independente do backend ainda não tratada (arquivo ausente).
 - Mock em "modo demo" (`habilitada: false`) na stack local até `POST /admin/simulacao/reset`.
 
-**Feedback do humano no checkpoint:**
+**Feedback do humano no checkpoint:** "Aprovado. Roteiro de demo executado de verdade no Chrome, com os 6 cenários no
+estado esperado. D67 aprovada (aviso de instabilidade só quando o último evento é falha) — atualize a spec 07 para
+refletir a regra. D66 substituída: credor cessionário passa a vir de um endpoint do backend, para não haver duas fontes
+de configuração."
 **Pendências para a próxima fase:** revisão independente do backend (quando o arquivo chegar); Fase 8 (empacotamento e
 documentação).
