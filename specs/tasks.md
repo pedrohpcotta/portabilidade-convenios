@@ -102,8 +102,8 @@ para revisão humana (ver `CLAUDE.md` §5). Entre parênteses estão os requisit
 - [x] T8.0 Ajustes do Checkpoint 7: `GET /configuracao` (D68, substitui a D66), "Beneficiário atual" no detalhe (D69), spec 07 com a regra da D67.
 - [x] T8.1 Dockerfiles multi-stage (backend, central-mock, frontend com nginx) + `docker-compose.yml` completo com healthchecks e `depends_on: condition: service_healthy`.
 - [x] T8.2 `scripts/smoke.sh`: fluxo feliz + REJ contra o compose (curl + jq), terminando em CONCLUIDA/REJEITADA.
-- [ ] T8.3 `README.md` com: execução (compose e local, módulo a módulo; os testes do backend exigem Docker por causa do Testcontainers), arquitetura (diagrama), decisões (links das ADRs), bibliotecas e justificativas, simulação da Central (taxas, prefixos, admin), trade-offs, o que faria com mais tempo, roteiro de demo e uso de IA (link para `docs/ai-usage/`).
-- [ ] T8.4 Revisar `docs/ai-usage/` (session-log completo, decisions-log, métricas: nº de testes, cobertura se houver).
+- [x] T8.3 `README.md` com: execução (compose e local, módulo a módulo; os testes do backend exigem Docker por causa do Testcontainers), arquitetura (diagrama), decisões (links das ADRs), bibliotecas e justificativas, simulação da Central (taxas, prefixos, admin), trade-offs, o que faria com mais tempo, roteiro de demo e uso de IA (link para `docs/ai-usage/`).
+- [x] T8.4 Revisar `docs/ai-usage/` (session-log completo, decisions-log, métricas: nº de testes, cobertura se houver).
 - [ ] T8.5 Rodar tudo do zero num clone limpo seguindo só o README.
 
 **✅ Checkpoint 8 (entrega):** `docker compose up --build` + `scripts/smoke.sh` verdes num clone limpo.
