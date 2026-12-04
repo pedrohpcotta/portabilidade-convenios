@@ -1,0 +1,53 @@
+package br.com.portabilidade.adapter.out.persistence;
+
+import br.com.portabilidade.application.port.out.OperacaoRepositoryPort;
+import br.com.portabilidade.domain.operacao.DadosOperacao;
+import br.com.portabilidade.domain.operacao.Operacao;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Adapter do agregado. Atualiza a entidade gerenciada (não faz merge de instância nova): compara a versão do
+ * domínio com a do banco (versão velha → conflito) e o {@code @Version} cobre a corrida entre transações (D21).
+ */
+@Component
+class OperacaoPersistenceAdapter implements OperacaoRepositoryPort {
+
+    private final OperacaoJpaRepository repository;
+
+    OperacaoPersistenceAdapter(OperacaoJpaRepository repository) {
+        this.repository = repository;
+    }
+
+    @Override
+    @Transactional
+    public Operacao salvar(Operacao operacao) {
+        DadosOperacao d = operacao.dados();
+        OperacaoEntity entity = repository.findById(d.id())
+                .map(existente -> {
+                    if (!Objects.equals(existente.version, d.version())) {
+                        throw new ObjectOptimisticLockingFailureException(OperacaoEntity.class, d.id());
+                    }
+                    OperacaoMapper.atualizar(existente, d);
+                    return existente;
+                })
+                .orElseGet(() -> OperacaoMapper.nova(d));
+        return OperacaoMapper.paraDominio(repository.saveAndFlush(entity));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Operacao> buscarPorId(UUID id) {
+        return repository.findById(id).map(OperacaoMapper::paraDominio);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Operacao> buscarPorIdempotencyKey(String idempotencyKey) {
+        return repository.findByIdempotencyKey(idempotencyKey).map(OperacaoMapper::paraDominio);
+    }
+}
