@@ -1,0 +1,9 @@
+{
+  "code": "CENTRAL_INDISPONIVEL",
+  "correlationId": "8e895345-899f-4181-b369-0d8cc6065da7",
+  "detail": "A Central não respondeu. Tente novamente em instantes.",
+  "instance": "/api/v1/beneficiarios/60118121040/agenda",
+  "status": 503,
+  "title": "Central de Convênios indisponível",
+  "type": "https://portabilidade.local/erros/central-indisponivel"
+}

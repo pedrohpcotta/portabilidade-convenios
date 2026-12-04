@@ -1,0 +1,9 @@
+{
+  "code": "ACEITE_TERMO_OBRIGATORIO",
+  "correlationId": "34cd4ee4-1f1c-475e-a268-5baa8b9bb884",
+  "detail": "É preciso aceitar o termo de consentimento para registrar a autorização.",
+  "instance": "/api/v1/autorizacoes",
+  "status": 400,
+  "title": "Aceite do termo obrigatório",
+  "type": "https://portabilidade.local/erros/aceite-termo-obrigatorio"
+}

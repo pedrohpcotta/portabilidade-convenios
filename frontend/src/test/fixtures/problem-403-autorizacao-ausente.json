@@ -1,0 +1,9 @@
+{
+  "code": "AUTORIZACAO_AUSENTE",
+  "correlationId": "0679a18e-1463-4295-97bf-22eea9740118",
+  "detail": "O beneficiário não tem autorização (opt-in) registrada. Registre a autorização antes de continuar.",
+  "instance": "/api/v1/beneficiarios/60892234584/agenda",
+  "status": 403,
+  "title": "Autorização ausente",
+  "type": "https://portabilidade.local/erros/autorizacao-ausente"
+}

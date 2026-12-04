@@ -1,0 +1,19 @@
+{
+  "code": "VALIDACAO",
+  "correlationId": "987563d3-3ec7-421b-bf1f-ef6e6cc628f6",
+  "detail": "Um ou mais campos são inválidos.",
+  "errors": [
+    {
+      "field": "contaRecebimento.banco",
+      "message": "deve ter 3 dígitos"
+    },
+    {
+      "field": "contaRecebimento.conta",
+      "message": "deve ter de 1 a 12 dígitos, '-' e o dígito verificador"
+    }
+  ],
+  "instance": "/api/v1/operacoes",
+  "status": 400,
+  "title": "Dados inválidos",
+  "type": "https://portabilidade.local/erros/validacao"
+}

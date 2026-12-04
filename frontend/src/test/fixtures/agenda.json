@@ -1,0 +1,138 @@
+{
+  "beneficiarioId": "60118121040",
+  "consultadaEm": "2026-12-04T14:44:57.346794Z",
+  "parcelas": [
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "FINANCEIRA-BETA",
+      "dataDesconto": "2027-01-05",
+      "elegivel": false,
+      "motivoInelegibilidade": "STATUS_NAO_ABERTA",
+      "parcelaId": "PAR-5aeda3b5-c6c9-35fe-ade6-bff6ca7c86f2",
+      "status": "EM_PORTABILIDADE",
+      "valor": 203.13
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-02-05",
+      "elegivel": false,
+      "motivoInelegibilidade": "EM_OPERACAO_LOCAL",
+      "parcelaId": "PAR-dd3193fc-4dbb-3e79-9015-61d131b9dab6",
+      "status": "EM_PORTABILIDADE",
+      "valor": 761.13
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-03-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-855cb61b-2ba1-3876-b6ac-3adc052a2b94",
+      "status": "ABERTA",
+      "valor": 219.84
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-04-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-6fc35eeb-590b-3b22-9b75-96d19b79662f",
+      "status": "ABERTA",
+      "valor": 344.61
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "FINANCEIRA-BETA",
+      "dataDesconto": "2027-05-05",
+      "elegivel": false,
+      "motivoInelegibilidade": "STATUS_NAO_ABERTA",
+      "parcelaId": "PAR-8ed1dd5e-9def-3188-b2c1-b9a0a6ac135e",
+      "status": "EM_PORTABILIDADE",
+      "valor": 123.52
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "FINANCEIRA-BETA",
+      "dataDesconto": "2027-06-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-70aaf86d-4bb3-3422-9110-4d0c0e2dd533",
+      "status": "ABERTA",
+      "valor": 217.69
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-07-05",
+      "elegivel": false,
+      "motivoInelegibilidade": "STATUS_NAO_ABERTA",
+      "parcelaId": "PAR-b9c79679-e83f-320b-af1b-b4ffc464dc94",
+      "status": "EM_PORTABILIDADE",
+      "valor": 676.07
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-08-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-9303d72e-f103-3cb0-bd40-709333278ecd",
+      "status": "ABERTA",
+      "valor": 497.31
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "FINANCEIRA-BETA",
+      "dataDesconto": "2027-09-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-1b754ac2-bd8b-342d-84ba-9aa7cc186a8d",
+      "status": "ABERTA",
+      "valor": 247.55
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-10-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-047bad8b-ca11-3e96-8a61-b7f59fcc1974",
+      "status": "ABERTA",
+      "valor": 325.88
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-11-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-206293e4-d2b8-317a-ac30-3468bbe6dcf8",
+      "status": "ABERTA",
+      "valor": 571.08
+    },
+    {
+      "convenioId": "CONV-001",
+      "convenioNome": "Governo do Estado — Servidores",
+      "credorAtual": "BANCO-ALFA",
+      "dataDesconto": "2027-12-05",
+      "elegivel": true,
+      "motivoInelegibilidade": null,
+      "parcelaId": "PAR-63947f0a-c109-3cc9-ad35-8af96a799e2e",
+      "status": "ABERTA",
+      "valor": 585.14
+    }
+  ]
+}
