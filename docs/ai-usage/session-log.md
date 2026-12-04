@@ -452,8 +452,10 @@ separada (ver docs/ai-usage/reviews/)."
 revisao-backend-fase5.md`) ainda pendente, porque o arquivo não está no repositório. Os achados dela continuam em aberto.
 **Tasks concluídas:** plano em plan mode (aprovado com D52–D56); um commit de backend para o contrato OpenAPI; T6.1 a
 T6.4, um commit por task; uma correção de texto achada no navegador.
-**Testes:** backend 573 (eram 567), central-mock 125, frontend 65 (vitest + RTL + MSW). `./mvnw clean verify`, `npm run
+**Testes:** backend 575 (eram 567), central-mock 125, frontend 65 (vitest + RTL + MSW). `./mvnw clean verify`, `npm run
 lint`, `typecheck`, `build` e `gen:api:check` verdes.
+**CI:** o primeiro push falhou (bug da I-03, abaixo); depois da correção ficou verde:
+https://github.com/pedrohpcotta/portabilidade-convenios/actions/runs/47360475747
 
 **Pedidos do humano para a fase e onde estão:**
 - **Tipos gerados (D52):** `openapi-typescript` (dev) com `npm run gen:api`, que atualiza o snapshot `frontend/openapi.json`
